@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Smartphone, Share, PlusSquare, X, Monitor } from 'lucide-react';
 import { Language } from '../types';
+import { MK_IMAGES } from '../data/mkContent';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 
 interface PWAInstallButtonProps {
@@ -62,9 +63,9 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <img
-                    src="/pwa-192x192.png"
+                    src={MK_IMAGES.logo}
                     alt="MK-Teck"
-                    className="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0"
+                    className="w-12 h-12 rounded-xl border border-slate-200 dark:border-slate-700 object-cover shrink-0"
                   />
                   <div>
                     <h3 className="text-base font-bold">

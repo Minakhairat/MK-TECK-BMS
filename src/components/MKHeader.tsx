@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Menu, X, LogOut } from 'lucide-react';
 import { Language } from '../types';
 import { scrollToSection } from '../utils/scroll';
+import { MK_IMAGES } from '../data/mkContent';
 import { useAuth } from '../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserAvatar } from './UserAvatar';
@@ -70,9 +71,9 @@ export const MKHeader: React.FC<MKHeaderProps> = ({
           className="inline-flex items-center gap-2.5 font-latin text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00B4D8]"
         >
           <img
-            src="/pwa-192x192.png"
+            src={MK_IMAGES.logo}
             alt="MK-Teck"
-            className="w-8 h-8 rounded-lg border border-white/20 shrink-0"
+            className="w-8 h-8 rounded-lg border border-white/20 object-cover shrink-0"
           />
           <span>MK-Teck</span>
         </a>

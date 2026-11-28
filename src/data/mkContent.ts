@@ -2,8 +2,10 @@ import heroBmsImg from '../assets/images/hero_bms_control_1795863676000.jpg';
 import cctvImg from '../assets/images/system_cctv_security_1795863676366.jpg';
 import intercomImg from '../assets/images/system_intercom_access_1795863675905.jpg';
 import bmsPanelImg from '../assets/images/system_bms_panel_1795863675629.jpg';
+import mkTeckLogoImg from '../assets/images/mkteck_app_icon_1795873534417.jpg';
 
 export const MK_IMAGES = {
+  logo: mkTeckLogoImg,
   hero: heroBmsImg,
   cctv: cctvImg,
   intercom: intercomImg,

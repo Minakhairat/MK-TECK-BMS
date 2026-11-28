@@ -1,7 +1,7 @@
 import React from 'react';
 import { Phone, MessageCircle } from 'lucide-react';
 import { Language } from '../types';
-import { MK_CONTACT } from '../data/mkContent';
+import { MK_CONTACT, MK_IMAGES } from '../data/mkContent';
 import { scrollToSection } from '../utils/scroll';
 import { PWAInstallButton } from './PWAInstallButton';
 
@@ -19,9 +19,9 @@ export const MKFooter: React.FC<MKFooterProps> = ({ lang, onOpenAuth }) => {
         <div>
           <div className="inline-flex items-center gap-2.5 font-latin text-lg font-extrabold text-white mb-2">
             <img
-              src="/pwa-192x192.png"
+              src={MK_IMAGES.logo}
               alt="MK-Teck"
-              className="w-8 h-8 rounded-lg border border-white/20 shrink-0"
+              className="w-8 h-8 rounded-lg border border-white/20 object-cover shrink-0"
             />
             <span>MK-Teck</span>
           </div>
