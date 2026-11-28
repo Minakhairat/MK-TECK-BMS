@@ -15,6 +15,7 @@ import { Language, Theme } from '../types';
 import { MK_CONTACT, MK_IMAGES } from '../data/mkContent';
 import { useAuth } from '../context/AuthContext';
 import { scrollToSection } from '../utils/scroll';
+import { UserAvatar } from './UserAvatar';
 
 interface MKHeroProps {
   lang: Language;
@@ -60,8 +61,8 @@ export const MKHero: React.FC<MKHeroProps> = ({
   return (
     <section id="top" className="bg-[#102A43] text-white border-b border-white/10">
       {/* Compact Utility Bar inside Hero */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300 border-b border-white/10">
-        <div className="flex flex-wrap items-center gap-3 font-medium">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-300 border-b border-white/10">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-medium">
           <span>{isAr ? 'منصات MK-Teck الهندسية' : 'MK-Teck Engineering Platforms'}</span>
           <span aria-hidden="true">·</span>
           <a
@@ -83,7 +84,7 @@ export const MKHero: React.FC<MKHeroProps> = ({
           </a>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onToggleLang}
@@ -110,7 +111,13 @@ export const MKHero: React.FC<MKHeroProps> = ({
           </button>
 
           {user ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 px-2 py-1 rounded-md bg-white/10 border border-white/15">
+                <UserAvatar user={user} size="xs" />
+                <span className="text-xs font-semibold text-white max-w-[140px] truncate">
+                  {user.displayName || user.email?.split('@')[0]}
+                </span>
+              </div>
               {isAdmin ? (
                 <button
                   type="button"
@@ -152,8 +159,8 @@ export const MKHero: React.FC<MKHeroProps> = ({
       </div>
 
       {/* Main 2-Column Hero Split */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12 lg:py-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-stretch">
           <div className="lg:col-span-6 flex flex-col justify-center">
             <p className="text-xs sm:text-sm font-semibold text-[#00B4D8] mb-3 tracking-wide">
               {isAr
@@ -161,23 +168,23 @@ export const MKHero: React.FC<MKHeroProps> = ({
                 : 'MK-Teck Platforms · Building Management Systems'}
             </p>
 
-            <h1 className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold leading-[1.2] text-white mb-5">
+            <h1 className="text-2xl sm:text-4xl lg:text-[44px] font-extrabold leading-[1.2] text-white mb-4 sm:mb-5">
               {isAr
                 ? 'توريد وتركيب أنظمة التيار الخفيف وحلول BMS المتكاملة للمباني'
                 : 'Turnkey Low-Current Engineering, BMS Automation & Smart Building Tech'}
             </h1>
 
-            <p className="text-base text-slate-200 leading-relaxed max-w-xl mb-8">
+            <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-xl mb-7 sm:mb-8">
               {isAr
                 ? 'نوفر للمباني الإدارية، الكمبوندات، والعمارات السكنية منظومة متكاملة تبدأ من توريد وتركيب كاميرات المراقبة والإنتركم الشبكي والتحكم في الدخول، وصولاً إلى أنظمة BMS وتطوير منصات برمجية منفصلة لإدارة مصروفات العمارة والسكان.'
                 : 'From hardware supply and concealed cabling to full commissioning: IP CCTV, video intercom, access gates, BACnet BMS automation, and dedicated standalone software platforms for building & resident expense management.'}
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5">
               <button
                 type="button"
                 onClick={onRequestSurvey}
-                className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#00B4D8] text-[#102A43] font-bold text-sm rounded-lg hover:bg-[#38C9E8] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-6 py-3.5 bg-[#00B4D8] text-[#102A43] font-bold text-sm rounded-lg hover:bg-[#38C9E8] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
               >
                 <span>{isAr ? 'احجز معاينة هندسية' : 'Schedule Site Survey'}</span>
                 <ArrowIcon className="w-4 h-4" />
@@ -186,7 +193,7 @@ export const MKHero: React.FC<MKHeroProps> = ({
               <button
                 type="button"
                 onClick={() => scrollToSection('packages')}
-                className="inline-flex items-center gap-2 px-5 py-3.5 bg-white/10 hover:bg-white/15 text-white font-semibold text-sm rounded-lg border border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3.5 bg-white/10 hover:bg-white/15 text-white font-semibold text-sm rounded-lg border border-white/15 transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[44px]"
               >
                 <span>{isAr ? 'حاسبة الأسعار والباقات' : 'Price Estimator & Packages'}</span>
               </button>
@@ -194,7 +201,7 @@ export const MKHero: React.FC<MKHeroProps> = ({
           </div>
 
           <div className="lg:col-span-6">
-            <div className="relative w-full h-full min-h-[280px] lg:min-h-[400px] rounded-xl overflow-hidden border border-white/15 bg-[#0B1D2E]">
+            <div className="relative w-full h-full min-h-[240px] sm:min-h-[320px] lg:min-h-[400px] aspect-[16/10] lg:aspect-auto rounded-xl overflow-hidden border border-white/15 bg-[#0B1D2E]">
               {!imgError ? (
                 <img
                   src={MK_IMAGES.hero}

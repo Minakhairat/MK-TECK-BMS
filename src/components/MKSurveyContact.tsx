@@ -117,10 +117,10 @@ export const MKSurveyContact: React.FC<MKSurveyContactProps> = ({
             </div>
 
             {/* Direct Call & WhatsApp Action Buttons */}
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-1">
               <a
                 href={MK_CONTACT.telHref}
-                className="inline-flex items-center gap-2 px-5 py-3 bg-[#102A43] dark:bg-white text-white dark:text-[#102A43] font-bold text-sm rounded-lg hover:opacity-90 transition-opacity"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 bg-[#102A43] dark:bg-white text-white dark:text-[#102A43] font-bold text-sm rounded-lg hover:opacity-90 transition-opacity min-h-[44px]"
               >
                 <Phone className="w-4 h-4 text-[#00B4D8]" />
                 <span>{isAr ? 'اتصال مباشر:' : 'Call:'}</span>
@@ -133,7 +133,7 @@ export const MKSurveyContact: React.FC<MKSurveyContactProps> = ({
                 href={MK_CONTACT.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-3 bg-[#00B4D8] text-[#102A43] font-bold text-sm rounded-lg hover:bg-[#38C9E8] transition-colors"
+                className="w-full sm:w-auto justify-center inline-flex items-center gap-2 px-5 py-3 bg-[#00B4D8] text-[#102A43] font-bold text-sm rounded-lg hover:bg-[#38C9E8] transition-colors min-h-[44px]"
               >
                 <MessageCircle className="w-4 h-4" />
                 <span>{isAr ? 'واتساب:' : 'WhatsApp:'}</span>

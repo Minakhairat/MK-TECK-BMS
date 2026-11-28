@@ -10,6 +10,7 @@ import {
   createProjectTicket,
 } from '../services/mkTeckService';
 import { InvoicePreviewModal } from './InvoicePreviewModal';
+import { UserAvatar } from './UserAvatar';
 
 interface ClientPortalModalProps {
   isOpen: boolean;
@@ -88,11 +89,17 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
     <div className="fixed inset-0 z-50 bg-[#102A43]/80 backdrop-blur-xs flex items-center justify-center p-4">
       <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden flex flex-col">
         <div className="px-6 py-4 bg-[#102A43] text-white flex items-center justify-between">
-          <div>
-            <h2 className="text-lg font-bold">
-              {isAr ? 'بوابة عملاء MK-Teck' : 'MK-Teck Client Portal'}
-            </h2>
-            <p className="text-xs text-slate-300 font-tech">{user.email}</p>
+          <div className="flex items-center gap-3 min-w-0">
+            <UserAvatar user={user} size="md" />
+            <div className="min-w-0">
+              <h2 className="text-lg font-bold truncate">
+                {isAr ? 'بوابة عملاء MK-Teck' : 'MK-Teck Client Portal'}
+              </h2>
+              <p className="text-xs text-slate-300 font-tech truncate">
+                {user.displayName ? `${user.displayName} · ` : ''}
+                {user.email}
+              </p>
+            </div>
           </div>
           <button
             type="button"

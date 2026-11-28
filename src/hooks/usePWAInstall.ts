@@ -24,13 +24,20 @@ export function usePWAInstall() {
   });
 
   const [isInstalled, setIsInstalled] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
     const checkStandalone = () =>
       window.matchMedia('(display-mode: standalone)').matches ||
-      (window.navigator as { standalone?: boolean }).standalone === true;
+      (window.navigator as unknown as { standalone?: boolean }).standalone === true;
 
     setIsInstalled(checkStandalone());
+
+    const ua = window.navigator.userAgent.toLowerCase();
+    const isAppleMobile =
+      /iphone|ipad|ipod/.test(ua) ||
+      (ua.includes('mac') && typeof document !== 'undefined' && 'ontouchend' in document);
+    setIsIOS(isAppleMobile);
 
     const handleBeforeInstall = (e: Event) => {
       e.preventDefault();
@@ -53,7 +60,7 @@ export function usePWAInstall() {
     };
   }, []);
 
-  const promptInstall = useCallback(async () => {
+  const install = useCallback(async () => {
     if (!deferredPrompt) return false;
     await deferredPrompt.prompt();
     const { outcome } = await deferredPrompt.userChoice;
@@ -65,5 +72,12 @@ export function usePWAInstall() {
     return outcome === 'accepted';
   }, [deferredPrompt]);
 
-  return { canInstall: Boolean(deferredPrompt) && !isInstalled, isInstalled, promptInstall };
+  return {
+    isInstallable: Boolean(deferredPrompt),
+    canInstall: Boolean(deferredPrompt) && !isInstalled,
+    isInstalled,
+    isIOS,
+    install,
+    promptInstall: install,
+  };
 }

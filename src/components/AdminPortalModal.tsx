@@ -67,6 +67,7 @@ import { AdminPricingBomTab } from './admin/AdminPricingBomTab';
 import { AdminQuotationsTab } from './admin/AdminQuotationsTab';
 import { AdminInvoicesTab } from './admin/AdminInvoicesTab';
 import { AdminPortfolioTab } from './admin/AdminPortfolioTab';
+import { UserAvatar } from './UserAvatar';
 
 interface AdminPortalModalProps {
   isOpen: boolean;
@@ -414,12 +415,18 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
           {/* Top Bar */}
           <div className="px-6 py-4 bg-[#102A43] text-white flex items-center justify-between gap-4 border-b border-white/10">
             <div className="flex items-center gap-3 min-w-0">
-              <ShieldCheck className="w-5 h-5 text-[#00B4D8] shrink-0" />
+              <UserAvatar user={user} size="md" />
               <div className="truncate">
-                <div className="text-sm font-bold truncate">
-                  {isAr ? 'لوحة إدارة MK-Teck الهندسية' : 'MK-Teck Engineering Admin Console'}
+                <div className="text-sm font-bold truncate flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#00B4D8] shrink-0" />
+                  <span>
+                    {isAr ? 'لوحة إدارة MK-Teck الهندسية' : 'MK-Teck Engineering Admin Console'}
+                  </span>
                 </div>
-                <div className="text-[11px] text-slate-300 font-tech truncate">{user?.email}</div>
+                <div className="text-[11px] text-slate-300 font-tech truncate">
+                  {user?.displayName ? `${user.displayName} · ` : ''}
+                  {user?.email}
+                </div>
               </div>
             </div>
             <button

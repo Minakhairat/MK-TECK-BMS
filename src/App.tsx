@@ -11,6 +11,7 @@ import { AuthModal } from './components/AuthModal';
 import { AdminPortalModal } from './components/AdminPortalModal';
 import { ClientPortalModal } from './components/ClientPortalModal';
 import { ReviewSubmitModal } from './components/ReviewSubmitModal';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { scrollToSection } from './utils/scroll';
 
 export default function App() {
@@ -95,7 +96,13 @@ export default function App() {
         lang === 'ar' ? 'dir-rtl' : 'dir-ltr'
       }`}
     >
-      <MKHeader lang={lang} onRequestSurvey={() => scrollToSection('contact')} />
+      <MKHeader
+        lang={lang}
+        onRequestSurvey={() => scrollToSection('contact')}
+        onOpenAuth={() => setIsAuthOpen(true)}
+        onOpenAdminPortal={() => setIsAdminOpen(true)}
+        onOpenClientPortal={() => setIsClientOpen(true)}
+      />
 
       <main>
         <MKHero
@@ -140,6 +147,7 @@ export default function App() {
       <AdminPortalModal isOpen={isAdminOpen} lang={lang} onClose={() => setIsAdminOpen(false)} />
       <ClientPortalModal isOpen={isClientOpen} lang={lang} onClose={() => setIsClientOpen(false)} />
       <ReviewSubmitModal isOpen={isReviewOpen} lang={lang} onClose={() => setIsReviewOpen(false)} />
+      <OfflineIndicator lang={lang} />
     </div>
   );
 }

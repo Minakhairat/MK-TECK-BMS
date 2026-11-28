@@ -1,9 +1,9 @@
 import React from 'react';
-import { Download, Phone, MessageCircle } from 'lucide-react';
+import { Phone, MessageCircle } from 'lucide-react';
 import { Language } from '../types';
 import { MK_CONTACT } from '../data/mkContent';
-import { usePWAInstall } from '../hooks/usePWAInstall';
 import { scrollToSection } from '../utils/scroll';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface MKFooterProps {
   lang: Language;
@@ -12,13 +12,19 @@ interface MKFooterProps {
 
 export const MKFooter: React.FC<MKFooterProps> = ({ lang, onOpenAuth }) => {
   const isAr = lang === 'ar';
-  const { canInstall, promptInstall } = usePWAInstall();
 
   return (
     <footer className="bg-[#102A43] text-slate-300 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="font-latin text-lg font-extrabold text-white mb-1">MK-Teck</div>
+          <div className="inline-flex items-center gap-2.5 font-latin text-lg font-extrabold text-white mb-2">
+            <img
+              src="/pwa-192x192.png"
+              alt="MK-Teck"
+              className="w-8 h-8 rounded-lg border border-white/20 shrink-0"
+            />
+            <span>MK-Teck</span>
+          </div>
           <p className="text-xs text-slate-300 mb-2">
             {isAr
               ? 'أنظمة التيار الخفيف · إدارة المباني الذكية BMS · حلول برمجية مستقلة للمباني'
@@ -45,7 +51,7 @@ export const MKFooter: React.FC<MKFooterProps> = ({ lang, onOpenAuth }) => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-5 text-xs">
+        <div className="flex flex-wrap items-center gap-4 sm:gap-5 text-xs">
           <button
             type="button"
             onClick={() => scrollToSection('systems')}
@@ -74,16 +80,7 @@ export const MKFooter: React.FC<MKFooterProps> = ({ lang, onOpenAuth }) => {
           >
             {isAr ? 'بوابة الإدارة والعملاء' : 'Admin & Client Portal'}
           </button>
-          {canInstall && (
-            <button
-              type="button"
-              onClick={promptInstall}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5 text-[#00B4D8]" />
-              <span>{isAr ? 'تثبيت التطبيق' : 'Install App'}</span>
-            </button>
-          )}
+          <PWAInstallButton lang={lang} variant="footer" />
         </div>
       </div>
       <div className="border-t border-white/10 py-4 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400">

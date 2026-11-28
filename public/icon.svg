@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="MK-Teck">
+  <rect width="512" height="512" rx="96" fill="#102A43"/>
+  <path d="M160 194V146L256 96L352 146V194" fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M104 388V204H148L206 292L264 204H306V388H264V282L206 364L148 282V388H104Z" fill="#FFFFFF"/>
+  <path d="M312 388V204H354V282L418 204H466L392 292L470 388H418L354 308V388H312Z" fill="#FFFFFF"/>
+  <line x1="206" y1="240" x2="206" y2="296" stroke="#00B4D8" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="206" cy="306" r="22" fill="#00B4D8" stroke="#102A43" stroke-width="8"/>
+  <circle cx="206" cy="306" r="8" fill="#FFFFFF"/>
+</svg>

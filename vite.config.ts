@@ -13,13 +13,15 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: [
+          'favicon.ico',
+          'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
         ],
         manifest: {
-          id: '/mk-teck-bms',
+          id: '/',
           name: 'MK-Teck | Low-Current & BMS Engineering',
           short_name: 'MK-Teck',
           description:
@@ -27,6 +29,7 @@ export default defineConfig(() => {
           theme_color: '#102A43',
           background_color: '#102A43',
           display: 'standalone',
+          orientation: 'any',
           start_url: '/',
           scope: '/',
           dir: 'rtl',
@@ -55,6 +58,7 @@ export default defineConfig(() => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          navigateFallbackDenylist: [/^\/__/, /^\/api/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -87,7 +91,8 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: false,
+          enabled: true,
+          type: 'module',
         },
       }),
     ],

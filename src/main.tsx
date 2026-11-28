@@ -6,7 +6,12 @@ import { AuthProvider } from './context/AuthContext.tsx';
 import './index.css';
 
 if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({ immediate: true });
+  registerSW({
+    immediate: true,
+    onRegisterError(error) {
+      console.warn('PWA service worker registration skipped:', error);
+    },
+  });
 }
 
 createRoot(document.getElementById('root')!).render(

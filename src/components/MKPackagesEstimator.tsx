@@ -147,13 +147,13 @@ export const MKPackagesEstimator: React.FC<MKPackagesEstimatorProps> = ({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#102A43] rounded-lg border border-slate-200 dark:border-slate-700">
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#F1F5F9] dark:bg-[#102A43] rounded-lg border border-slate-200 dark:border-slate-700 w-full md:w-auto">
             {categories.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setActiveCategory(cat.id)}
-                className={`px-3 py-2 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                className={`px-3 py-2 text-xs font-bold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[36px] ${
                   activeCategory === cat.id
                     ? 'bg-[#102A43] dark:bg-[#00B4D8] text-white dark:text-[#102A43]'
                     : 'text-slate-600 dark:text-slate-300 hover:text-[#102A43] dark:hover:text-white'
@@ -461,7 +461,7 @@ export const MKPackagesEstimator: React.FC<MKPackagesEstimatorProps> = ({
                 )}
               </div>
 
-              <div className="lg:col-span-5 bg-[#102A43] text-white rounded-xl p-6 border border-[#00B4D8]/40">
+              <div className="lg:col-span-5 lg:sticky lg:top-24 bg-[#102A43] text-white rounded-xl p-5 sm:p-6 border border-[#00B4D8]/40">
                 <div className="text-xs text-slate-300 mb-1">
                   {isAr
                     ? 'التكلفة التقديرية الشاملة حسب البنود المختارة'
