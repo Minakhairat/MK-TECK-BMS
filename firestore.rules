@@ -1,0 +1,507 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailDocId(id) {
+      return id is string && id.size() >= 5 && id.size() <= 254 && id.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() &&
+             request.auth.token.email != null &&
+             request.auth.token.email_verified == true;
+    }
+
+    function isPrimaryAdmin() {
+      return isVerifiedUser() &&
+             request.auth.token.email.lower() == 'minakhairat1@gmail.com';
+    }
+
+    function isDynamicAdmin() {
+      return isVerifiedUser() &&
+             exists(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())) &&
+             get(/databases/$(database)/documents/admin_emails/$(request.auth.token.email.lower())).data.isActive == true;
+    }
+
+    function isAdmin() {
+      return isPrimaryAdmin() || isDynamicAdmin();
+    }
+
+    function isClientOwner(recordData) {
+      return isVerifiedUser() &&
+             'clientEmail' in recordData &&
+             recordData.clientEmail is string &&
+             recordData.clientEmail.lower() == request.auth.token.email.lower();
+    }
+
+    function isValidLineItemsList(itemsList) {
+      return itemsList is list &&
+             itemsList.size() <= 50 &&
+             (
+               itemsList.size() == 0 ||
+               (
+                 itemsList[0] is map &&
+                 'description' in itemsList[0] &&
+                 itemsList[0].description is string &&
+                 itemsList[0].description.size() > 0 &&
+                 itemsList[0].description.size() <= 250 &&
+                 'quantity' in itemsList[0] &&
+                 itemsList[0].quantity is number &&
+                 itemsList[0].quantity >= 0 &&
+                 'unitPriceEGP' in itemsList[0] &&
+                 itemsList[0].unitPriceEGP is number &&
+                 itemsList[0].unitPriceEGP >= 0 &&
+                 'lineTotalEGP' in itemsList[0] &&
+                 itemsList[0].lineTotalEGP is number &&
+                 itemsList[0].lineTotalEGP >= 0
+               )
+             );
+    }
+
+    function isValidBomItemsList(bomList) {
+      return bomList is list &&
+             bomList.size() <= 30 &&
+             (
+               bomList.size() == 0 ||
+               (
+                 bomList[0] is map &&
+                 'nameAr' in bomList[0] &&
+                 bomList[0].nameAr is string &&
+                 bomList[0].nameAr.size() > 0 &&
+                 bomList[0].nameAr.size() <= 150 &&
+                 'quantity' in bomList[0] &&
+                 bomList[0].quantity is number &&
+                 bomList[0].quantity >= 0 &&
+                 'unitPriceEGP' in bomList[0] &&
+                 bomList[0].unitPriceEGP is number &&
+                 bomList[0].unitPriceEGP >= 0 &&
+                 'lineTotalEGP' in bomList[0] &&
+                 bomList[0].lineTotalEGP is number &&
+                 bomList[0].lineTotalEGP >= 0
+               )
+             );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidAdminEmail(data, docId) {
+      return data.keys().hasAll(['email', 'isActive']) &&
+             data.keys().hasOnly(['email', 'displayName', 'roleTitle', 'isActive', 'addedBy', 'createdAt', 'updatedAt']) &&
+             data.email is string && data.email.size() >= 5 && data.email.size() <= 254 &&
+             data.email.lower() == docId &&
+             data.isActive is bool &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128)) &&
+             (!('roleTitle' in data) || (data.roleTitle is string && data.roleTitle.size() <= 100)) &&
+             (!('addedBy' in data) || (data.addedBy is string && data.addedBy.size() <= 254)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidMKUser(data, userId) {
+      return data.keys().hasAll(['id', 'email', 'role']) &&
+             data.keys().hasOnly(['id', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id == userId && data.id.size() <= 128 &&
+             data.email is string && data.email.size() <= 254 &&
+             data.role in ['admin', 'client'] &&
+             (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 128)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidMKCustomer(data) {
+      return data.keys().hasAll(['id', 'name', 'phone']) &&
+             data.keys().hasOnly(['id', 'name', 'phone', 'email', 'companyOrBuilding', 'address', 'buildingType', 'notes', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
+             (!('companyOrBuilding' in data) || (data.companyOrBuilding is string && data.companyOrBuilding.size() <= 180)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             (!('buildingType' in data) || (data.buildingType in ['residential_tower', 'compound', 'commercial_mall', 'office_admin', 'villa', 'factory'])) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidMKSupplier(data) {
+      return data.keys().hasAll(['id', 'name', 'phone']) &&
+             data.keys().hasOnly(['id', 'name', 'contactPerson', 'phone', 'email', 'specialty', 'address', 'notes', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 150 &&
+             data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 32 &&
+             (!('contactPerson' in data) || (data.contactPerson is string && data.contactPerson.size() <= 128)) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 254)) &&
+             (!('specialty' in data) || (data.specialty is string && data.specialty.size() <= 150)) &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 250)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidSolutionPackage(data) {
+      return data.keys().hasAll(['id', 'category', 'nameAr', 'nameEn', 'priceEGP', 'isActive']) &&
+             data.keys().hasOnly(['id', 'category', 'nameAr', 'nameEn', 'bomItems', 'subtotalEGP', 'discountPercent', 'priceEGP', 'unitLabelAr', 'unitLabelEn', 'summaryAr', 'summaryEn', 'specsAr', 'specsEn', 'isFeatured', 'isActive', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.category in ['cctv', 'intercom', 'bms', 'smart_software'] &&
+             data.nameAr is string && data.nameAr.size() > 0 && data.nameAr.size() <= 150 &&
+             data.nameEn is string && data.nameEn.size() > 0 && data.nameEn.size() <= 150 &&
+             data.priceEGP is number && data.priceEGP >= 0 &&
+             data.isActive is bool &&
+             (!('bomItems' in data) || isValidBomItemsList(data.bomItems)) &&
+             (!('subtotalEGP' in data) || (data.subtotalEGP is number && data.subtotalEGP >= 0)) &&
+             (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100)) &&
+             (!('unitLabelAr' in data) || (data.unitLabelAr is string && data.unitLabelAr.size() <= 80)) &&
+             (!('unitLabelEn' in data) || (data.unitLabelEn is string && data.unitLabelEn.size() <= 80)) &&
+             (!('summaryAr' in data) || (data.summaryAr is string && data.summaryAr.size() <= 400)) &&
+             (!('summaryEn' in data) || (data.summaryEn is string && data.summaryEn.size() <= 400)) &&
+             (!('specsAr' in data) || (data.specsAr is list && data.specsAr.size() <= 20 && (data.specsAr.size() == 0 || data.specsAr[0] is string))) &&
+             (!('specsEn' in data) || (data.specsEn is list && data.specsEn.size() <= 20 && (data.specsEn.size() == 0 || data.specsEn[0] is string))) &&
+             (!('isFeatured' in data) || (data.isFeatured is bool)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidCalculatorItem(data) {
+      return data.keys().hasAll(['id', 'category', 'nameAr', 'nameEn', 'inputType', 'unitPriceEGP', 'isActive']) &&
+             data.keys().hasOnly(['id', 'category', 'nameAr', 'nameEn', 'unitLabelAr', 'unitLabelEn', 'inputType', 'unitPriceEGP', 'supplierId', 'supplierName', 'isPercentOfSubtotal', 'minQty', 'maxQty', 'stepQty', 'defaultQty', 'sortOrder', 'isActive', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.category in ['cctv', 'intercom', 'bms', 'smart_software', 'cabling', 'sla'] &&
+             data.nameAr is string && data.nameAr.size() > 0 && data.nameAr.size() <= 150 &&
+             data.nameEn is string && data.nameEn.size() > 0 && data.nameEn.size() <= 150 &&
+             data.inputType in ['quantity', 'toggle'] &&
+             data.unitPriceEGP is number && data.unitPriceEGP >= 0 &&
+             data.isActive is bool &&
+             (!('unitLabelAr' in data) || (data.unitLabelAr is string && data.unitLabelAr.size() <= 60)) &&
+             (!('unitLabelEn' in data) || (data.unitLabelEn is string && data.unitLabelEn.size() <= 60)) &&
+             (!('supplierId' in data) || (data.supplierId is string && data.supplierId.size() <= 128)) &&
+             (!('supplierName' in data) || (data.supplierName is string && data.supplierName.size() <= 150)) &&
+             (!('isPercentOfSubtotal' in data) || (data.isPercentOfSubtotal is bool)) &&
+             (!('minQty' in data) || (data.minQty is number && data.minQty >= 0)) &&
+             (!('maxQty' in data) || (data.maxQty is number && data.maxQty >= 0)) &&
+             (!('stepQty' in data) || (data.stepQty is number && data.stepQty >= 1)) &&
+             (!('defaultQty' in data) || (data.defaultQty is number && data.defaultQty >= 0)) &&
+             (!('sortOrder' in data) || (data.sortOrder is number)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidSurveyRequest(data) {
+      return data.keys().hasAll(['id', 'clientName', 'clientPhone', 'buildingType', 'systemCategory', 'siteLocation', 'status']) &&
+             data.keys().hasOnly(['id', 'clientName', 'clientPhone', 'clientEmail', 'buildingType', 'systemCategory', 'siteLocation', 'preferredDate', 'estimatedUnits', 'estimatedTotalEGP', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.clientName is string && data.clientName.size() > 0 && data.clientName.size() <= 128 &&
+             data.clientPhone is string && data.clientPhone.size() >= 6 && data.clientPhone.size() <= 32 &&
+             data.buildingType in ['residential_tower', 'compound', 'commercial_mall', 'office_admin', 'villa', 'factory'] &&
+             data.systemCategory in ['cctv', 'intercom', 'bms', 'full_low_current', 'smart_software'] &&
+             data.siteLocation is string && data.siteLocation.size() > 0 && data.siteLocation.size() <= 200 &&
+             data.status in ['pending', 'scheduled', 'quoted', 'completed', 'cancelled'] &&
+             (!('clientEmail' in data) || (data.clientEmail is string && data.clientEmail.size() <= 254)) &&
+             (!('preferredDate' in data) || (data.preferredDate is string && data.preferredDate.size() <= 32)) &&
+             (!('estimatedUnits' in data) || (data.estimatedUnits is number && data.estimatedUnits >= 0)) &&
+             (!('estimatedTotalEGP' in data) || (data.estimatedTotalEGP is number && data.estimatedTotalEGP >= 0)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidClientProject(data) {
+      return data.keys().hasAll(['id', 'title', 'clientEmail', 'systemType', 'stage', 'createdBy']) &&
+             data.keys().hasOnly(['id', 'title', 'clientName', 'clientEmail', 'clientPhone', 'systemType', 'siteAddress', 'stage', 'handoverLink', 'warrantyUntil', 'notes', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.clientEmail is string && data.clientEmail.size() > 0 && data.clientEmail.size() <= 254 &&
+             data.systemType in ['cctv', 'intercom', 'bms', 'full_low_current', 'smart_software'] &&
+             data.stage in ['survey', 'supply', 'installation', 'commissioning', 'handed_over'] &&
+             data.createdBy is string && data.createdBy.size() <= 128 &&
+             (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 128)) &&
+             (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 32)) &&
+             (!('siteAddress' in data) || (data.siteAddress is string && data.siteAddress.size() <= 200)) &&
+             (!('handoverLink' in data) || (data.handoverLink is string && data.handoverLink.size() <= 1000)) &&
+             (!('warrantyUntil' in data) || (data.warrantyUntil is string && data.warrantyUntil.size() <= 32)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidProjectTicket(data, projectId) {
+      return data.keys().hasAll(['id', 'projectId', 'authorUid', 'authorEmail', 'subject', 'message', 'status']) &&
+             data.keys().hasOnly(['id', 'projectId', 'authorUid', 'authorEmail', 'subject', 'message', 'priority', 'status', 'adminReply', 'createdAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.projectId is string && data.projectId == projectId &&
+             data.authorUid is string && data.authorUid.size() <= 128 &&
+             data.authorEmail is string && data.authorEmail.size() <= 254 &&
+             data.subject is string && data.subject.size() > 0 && data.subject.size() <= 150 &&
+             data.message is string && data.message.size() > 0 && data.message.size() <= 1000 &&
+             data.status in ['open', 'in_progress', 'resolved'] &&
+             (!('priority' in data) || (data.priority in ['normal', 'urgent'])) &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidMKInvoice(data) {
+      return data.keys().hasAll(['id', 'invoiceNumber', 'issueDate', 'clientName', 'projectTitle', 'totalEGP', 'paymentStatus']) &&
+             data.keys().hasOnly(['id', 'invoiceNumber', 'issueDate', 'customerId', 'clientName', 'clientPhone', 'clientEmail', 'projectTitle', 'items', 'subtotalEGP', 'hardwareTotalEGP', 'installationTotalEGP', 'softwareTotalEGP', 'discountEGP', 'totalEGP', 'paidEGP', 'balanceDueEGP', 'paymentStatus', 'notes', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.invoiceNumber is string && data.invoiceNumber.size() > 0 && data.invoiceNumber.size() <= 64 &&
+             data.issueDate is string && data.issueDate.size() <= 32 &&
+             data.clientName is string && data.clientName.size() > 0 && data.clientName.size() <= 128 &&
+             data.projectTitle is string && data.projectTitle.size() > 0 && data.projectTitle.size() <= 250 &&
+             data.totalEGP is number && data.totalEGP >= 0 &&
+             data.paymentStatus in ['paid', 'partial', 'unpaid'] &&
+             (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128)) &&
+             (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 32)) &&
+             (!('clientEmail' in data) || (data.clientEmail is string && data.clientEmail.size() <= 254)) &&
+             (!('items' in data) || isValidLineItemsList(data.items)) &&
+             (!('subtotalEGP' in data) || (data.subtotalEGP is number && data.subtotalEGP >= 0)) &&
+             (!('hardwareTotalEGP' in data) || (data.hardwareTotalEGP is number && data.hardwareTotalEGP >= 0)) &&
+             (!('installationTotalEGP' in data) || (data.installationTotalEGP is number && data.installationTotalEGP >= 0)) &&
+             (!('softwareTotalEGP' in data) || (data.softwareTotalEGP is number && data.softwareTotalEGP >= 0)) &&
+             (!('discountEGP' in data) || (data.discountEGP is number && data.discountEGP >= 0)) &&
+             (!('paidEGP' in data) || (data.paidEGP is number && data.paidEGP >= 0)) &&
+             (!('balanceDueEGP' in data) || (data.balanceDueEGP is number && data.balanceDueEGP >= 0)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidMKQuotation(data) {
+      return data.keys().hasAll(['id', 'quotationNumber', 'issueDate', 'clientName', 'projectTitle', 'totalEGP', 'status']) &&
+             data.keys().hasOnly(['id', 'quotationNumber', 'issueDate', 'validUntil', 'customerId', 'clientName', 'clientPhone', 'clientEmail', 'projectTitle', 'items', 'subtotalEGP', 'installationFeeEGP', 'softwareFeeEGP', 'discountPercent', 'discountEGP', 'totalEGP', 'status', 'notes', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.quotationNumber is string && data.quotationNumber.size() > 0 && data.quotationNumber.size() <= 64 &&
+             data.issueDate is string && data.issueDate.size() <= 32 &&
+             data.clientName is string && data.clientName.size() > 0 && data.clientName.size() <= 128 &&
+             data.projectTitle is string && data.projectTitle.size() > 0 && data.projectTitle.size() <= 250 &&
+             data.totalEGP is number && data.totalEGP >= 0 &&
+             data.status in ['draft', 'sent', 'approved', 'rejected', 'converted'] &&
+             (!('validUntil' in data) || (data.validUntil is string && data.validUntil.size() <= 32)) &&
+             (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128)) &&
+             (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 32)) &&
+             (!('clientEmail' in data) || (data.clientEmail is string && data.clientEmail.size() <= 254)) &&
+             (!('items' in data) || isValidLineItemsList(data.items)) &&
+             (!('subtotalEGP' in data) || (data.subtotalEGP is number && data.subtotalEGP >= 0)) &&
+             (!('installationFeeEGP' in data) || (data.installationFeeEGP is number && data.installationFeeEGP >= 0)) &&
+             (!('softwareFeeEGP' in data) || (data.softwareFeeEGP is number && data.softwareFeeEGP >= 0)) &&
+             (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100)) &&
+             (!('discountEGP' in data) || (data.discountEGP is number && data.discountEGP >= 0)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidPortfolioItem(data) {
+      return data.keys().hasAll(['id', 'titleAr', 'titleEn', 'descriptionAr', 'descriptionEn', 'systemCategory', 'isPublished']) &&
+             data.keys().hasOnly(['id', 'titleAr', 'titleEn', 'locationAr', 'locationEn', 'systemCategory', 'descriptionAr', 'descriptionEn', 'completionDate', 'images', 'isPublished', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.titleAr is string && data.titleAr.size() > 0 && data.titleAr.size() <= 160 &&
+             data.titleEn is string && data.titleEn.size() > 0 && data.titleEn.size() <= 160 &&
+             data.descriptionAr is string && data.descriptionAr.size() > 0 && data.descriptionAr.size() <= 1500 &&
+             data.descriptionEn is string && data.descriptionEn.size() > 0 && data.descriptionEn.size() <= 1500 &&
+             data.systemCategory in ['cctv', 'intercom', 'bms', 'full_low_current', 'smart_software'] &&
+             data.isPublished is bool &&
+             (!('locationAr' in data) || (data.locationAr is string && data.locationAr.size() <= 160)) &&
+             (!('locationEn' in data) || (data.locationEn is string && data.locationEn.size() <= 160)) &&
+             (!('completionDate' in data) || (data.completionDate is string && data.completionDate.size() <= 32)) &&
+             (!('images' in data) || (data.images is list && data.images.size() <= 4 && (data.images.size() == 0 || (data.images[0] is string && data.images[0].size() <= 300000)))) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidMKReview(data) {
+      return data.keys().hasAll(['id', 'authorUid', 'authorName', 'rating', 'comment', 'status']) &&
+             data.keys().hasOnly(['id', 'authorUid', 'authorName', 'authorEmail', 'organization', 'systemCategory', 'rating', 'comment', 'status', 'isFeatured', 'adminReply', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.authorUid is string && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() > 0 && data.authorName.size() <= 128 &&
+             data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+             data.comment is string && data.comment.size() > 0 && data.comment.size() <= 1000 &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             (!('authorEmail' in data) || (data.authorEmail is string && data.authorEmail.size() <= 254)) &&
+             (!('organization' in data) || (data.organization is string && data.organization.size() <= 150)) &&
+             (!('systemCategory' in data) || (data.systemCategory in ['cctv', 'intercom', 'bms', 'full_low_current', 'smart_software'])) &&
+             (!('isFeatured' in data) || (data.isFeatured is bool)) &&
+             (!('adminReply' in data) || (data.adminReply is string && data.adminReply.size() <= 1000)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    // --- Collection Rules ---
+
+    // 1. Dynamic Admin Emails Registry
+    match /admin_emails/{adminEmail} {
+      allow get: if isValidEmailDocId(adminEmail) && isVerifiedUser() && (
+        request.auth.token.email.lower() == adminEmail || isAdmin()
+      );
+      allow list: if isAdmin();
+      allow create: if isValidEmailDocId(adminEmail) && isAdmin() && isValidAdminEmail(incoming(), adminEmail);
+      allow update: if isValidEmailDocId(adminEmail) && isAdmin() && isValidAdminEmail(incoming(), adminEmail) &&
+                    (adminEmail != 'minakhairat1@gmail.com' || (incoming().isActive == true && isPrimaryAdmin()));
+      allow delete: if isValidEmailDocId(adminEmail) && isAdmin() && adminEmail != 'minakhairat1@gmail.com';
+    }
+
+    // 2. MK-Teck User Profiles
+    match /mk_users/{userId} {
+      allow get: if isValidId(userId) && isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(userId) && isSignedIn() &&
+                    isValidMKUser(incoming(), userId) &&
+                    (isAdmin() || (request.auth.uid == userId && incoming().role == 'client'));
+      allow update: if isValidId(userId) && isSignedIn() &&
+                    isValidMKUser(incoming(), userId) &&
+                    (
+                      isAdmin() ||
+                      (
+                        request.auth.uid == userId &&
+                        incoming().role == existing().role &&
+                        incoming().email == existing().email &&
+                        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+                      )
+                    );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // 3. Admin-Only Customers CRM
+    match /mk_customers/{customerId} {
+      allow get: if isValidId(customerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(customerId) && isAdmin() && isValidMKCustomer(incoming());
+      allow update: if isValidId(customerId) && isAdmin() && isValidMKCustomer(incoming());
+      allow delete: if isValidId(customerId) && isAdmin();
+    }
+
+    // 4. Admin-Only Suppliers Registry
+    match /mk_suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(supplierId) && isAdmin() && isValidMKSupplier(incoming());
+      allow update: if isValidId(supplierId) && isAdmin() && isValidMKSupplier(incoming());
+      allow delete: if isValidId(supplierId) && isAdmin();
+    }
+
+    // 5. Solution Packages / BOM Offers (Public Read, Admin Write)
+    match /mk_packages/{packageId} {
+      allow get: if isValidId(packageId);
+      allow list: if true;
+      allow create: if isValidId(packageId) && isAdmin() && isValidSolutionPackage(incoming());
+      allow update: if isValidId(packageId) && isAdmin() && isValidSolutionPackage(incoming());
+      allow delete: if isValidId(packageId) && isAdmin();
+    }
+
+    // 6. Dynamic Price Calculator BOQ Items (Public Read, Admin Write)
+    match /mk_calculator_items/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if true;
+      allow create: if isValidId(itemId) && isAdmin() && isValidCalculatorItem(incoming());
+      allow update: if isValidId(itemId) && isAdmin() && isValidCalculatorItem(incoming());
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 7. Site Survey Requests (Public Create with status=='pending', Admin/Owner Read)
+    match /mk_survey_requests/{requestId} {
+      allow get: if isValidId(requestId) && (isAdmin() || isClientOwner(resource.data));
+      allow list: if isAdmin() || isClientOwner(resource.data);
+      allow create: if isValidId(requestId) &&
+                    isValidSurveyRequest(incoming()) &&
+                    incoming().status == 'pending';
+      allow update: if isValidId(requestId) && isAdmin() && isValidSurveyRequest(incoming());
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    // 8. Client Projects & Installation Tracking
+    match /mk_projects/{projectId} {
+      allow get: if isValidId(projectId) && (isAdmin() || isClientOwner(resource.data));
+      allow list: if isAdmin() || isClientOwner(resource.data);
+      allow create: if isValidId(projectId) && isAdmin() &&
+                    isValidClientProject(incoming()) &&
+                    incoming().createdBy == request.auth.uid;
+      allow update: if isValidId(projectId) && isAdmin() && isValidClientProject(incoming());
+      allow delete: if isValidId(projectId) && isAdmin();
+
+      match /tickets/{ticketId} {
+        allow get: if isValidId(ticketId) && isSignedIn() && (
+          isAdmin() ||
+          isClientOwner(get(/databases/$(database)/documents/mk_projects/$(projectId)).data)
+        );
+        allow list: if isSignedIn() && (
+          isAdmin() ||
+          isClientOwner(get(/databases/$(database)/documents/mk_projects/$(projectId)).data)
+        );
+        allow create: if isValidId(ticketId) && isSignedIn() &&
+                      isValidProjectTicket(incoming(), projectId) &&
+                      incoming().authorUid == request.auth.uid &&
+                      incoming().status == 'open' &&
+                      (
+                        isAdmin() ||
+                        isClientOwner(get(/databases/$(database)/documents/mk_projects/$(projectId)).data)
+                      );
+        allow update: if isValidId(ticketId) && isAdmin() && isValidProjectTicket(incoming(), projectId) &&
+                      incoming().authorUid == existing().authorUid;
+        allow delete: if isValidId(ticketId) && isAdmin();
+      }
+    }
+
+    // 9. Detailed Itemized Invoices
+    match /mk_invoices/{invoiceId} {
+      allow get: if isValidId(invoiceId) && (isAdmin() || isClientOwner(resource.data));
+      allow list: if isAdmin() || isClientOwner(resource.data);
+      allow create: if isValidId(invoiceId) && isAdmin() && isValidMKInvoice(incoming());
+      allow update: if isValidId(invoiceId) && isAdmin() && isValidMKInvoice(incoming());
+      allow delete: if isValidId(invoiceId) && isAdmin();
+    }
+
+    // 10. Separate Itemized Quotations (المقايسات)
+    match /mk_quotations/{quotationId} {
+      allow get: if isValidId(quotationId) && (isAdmin() || isClientOwner(resource.data));
+      allow list: if isAdmin() || isClientOwner(resource.data);
+      allow create: if isValidId(quotationId) && isAdmin() && isValidMKQuotation(incoming());
+      allow update: if isValidId(quotationId) && isAdmin() && isValidMKQuotation(incoming());
+      allow delete: if isValidId(quotationId) && isAdmin();
+    }
+
+    // 11. Portfolio Showcase (سابقة الأعمال — Public Read if published, Admin Write)
+    match /mk_portfolio/{portfolioId} {
+      allow get: if isValidId(portfolioId) && (resource.data.isPublished == true || isAdmin());
+      allow list: if resource.data.isPublished == true || isAdmin();
+      allow create: if isValidId(portfolioId) && isAdmin() && isValidPortfolioItem(incoming());
+      allow update: if isValidId(portfolioId) && isAdmin() && isValidPortfolioItem(incoming());
+      allow delete: if isValidId(portfolioId) && isAdmin();
+    }
+
+    // 12. Verified Client Reviews
+    match /mk_reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (resource.data.status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create: if isValidId(reviewId) && isValidMKReview(incoming()) && (
+        isAdmin() ||
+        (
+          isVerifiedUser() &&
+          incoming().authorUid == request.auth.uid &&
+          incoming().status == 'pending' &&
+          (!('isFeatured' in incoming()) || incoming().isFeatured == false)
+        )
+      );
+      allow update: if isValidId(reviewId) && isAdmin() && isValidMKReview(incoming());
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+  }
+}

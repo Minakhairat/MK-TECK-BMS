@@ -1,0 +1,335 @@
+{
+  "entities": {
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Authorized admin email record managed by primary admin in MK-Teck Admin Portal",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Lowercase authorized admin email", "maxLength": 254 },
+        "displayName": { "type": "string", "description": "Admin engineer or manager name", "maxLength": 128 },
+        "roleTitle": { "type": "string", "description": "Role label within MK-Teck", "maxLength": 100 },
+        "isActive": { "type": "boolean", "description": "Whether admin access is active" },
+        "addedBy": { "type": "string", "description": "Email of admin who granted access", "maxLength": 254 },
+        "createdAt": { "type": "string", "description": "ISO timestamp of creation", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update", "maxLength": 64 }
+      },
+      "required": ["email", "isActive"]
+    },
+    "MKUser": {
+      "title": "MKUser",
+      "description": "User profile in MK-Teck platform",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Firebase Auth UID", "maxLength": 128 },
+        "email": { "type": "string", "description": "User email address", "maxLength": 254 },
+        "displayName": { "type": "string", "description": "User display name", "maxLength": 128 },
+        "role": { "type": "string", "description": "Assigned role", "enum": ["admin", "client"] },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "ISO update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "email", "role"]
+    },
+    "MKCustomer": {
+      "title": "MKCustomer",
+      "description": "Customer / Building Board CRM record managed by MK-Teck Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Customer ID", "maxLength": 128 },
+        "name": { "type": "string", "description": "Customer full name or contact person", "maxLength": 150 },
+        "phone": { "type": "string", "description": "Customer phone / WhatsApp", "maxLength": 32 },
+        "email": { "type": "string", "description": "Customer email", "maxLength": 254 },
+        "companyOrBuilding": { "type": "string", "description": "Company, compound, or building name", "maxLength": 180 },
+        "address": { "type": "string", "description": "Site / delivery address", "maxLength": 250 },
+        "buildingType": { "type": "string", "description": "Property type", "enum": ["residential_tower", "compound", "commercial_mall", "office_admin", "villa", "factory"] },
+        "notes": { "type": "string", "description": "Customer CRM notes", "maxLength": 1000 },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "ISO update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "name", "phone"]
+    },
+    "MKSupplier": {
+      "title": "MKSupplier",
+      "description": "Hardware / cabling supplier registry managed by MK-Teck Admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Supplier ID", "maxLength": 128 },
+        "name": { "type": "string", "description": "Supplier company or distributor name", "maxLength": 150 },
+        "contactPerson": { "type": "string", "description": "Sales rep or account manager", "maxLength": 128 },
+        "phone": { "type": "string", "description": "Supplier phone / WhatsApp", "maxLength": 32 },
+        "email": { "type": "string", "description": "Supplier email", "maxLength": 254 },
+        "specialty": { "type": "string", "description": "Hardware specialty", "maxLength": 150 },
+        "address": { "type": "string", "description": "Warehouse or office address", "maxLength": 250 },
+        "notes": { "type": "string", "description": "Payment/warranty terms notes", "maxLength": 1000 },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "ISO update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "name", "phone"]
+    },
+    "SolutionPackage": {
+      "title": "SolutionPackage",
+      "description": "BOM-based hardware, BMS, low-current, and software offer managed by MK-Teck admin",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Package identifier", "maxLength": 128 },
+        "category": { "type": "string", "description": "Solution category", "enum": ["cctv", "intercom", "bms", "smart_software"] },
+        "nameAr": { "type": "string", "description": "Arabic package title", "maxLength": 150 },
+        "nameEn": { "type": "string", "description": "English package title", "maxLength": 150 },
+        "bomItems": { "type": "array", "description": "BOM line items included in this offer (max 30)" },
+        "subtotalEGP": { "type": "number", "description": "Sum of BOM items before offer discount" },
+        "discountPercent": { "type": "number", "description": "Offer discount percentage (0-100)" },
+        "priceEGP": { "type": "number", "description": "Final net offer price in EGP after discount" },
+        "unitLabelAr": { "type": "string", "description": "Pricing unit in Arabic", "maxLength": 80 },
+        "unitLabelEn": { "type": "string", "description": "Pricing unit in English", "maxLength": 80 },
+        "summaryAr": { "type": "string", "description": "Arabic summary", "maxLength": 400 },
+        "summaryEn": { "type": "string", "description": "English summary", "maxLength": 400 },
+        "specsAr": { "type": "array", "description": "Arabic technical specifications" },
+        "specsEn": { "type": "array", "description": "English technical specifications" },
+        "isFeatured": { "type": "boolean", "description": "Highlighted package" },
+        "isActive": { "type": "boolean", "description": "Public visibility flag" },
+        "updatedAt": { "type": "string", "description": "Last update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "category", "nameAr", "nameEn", "priceEGP", "isActive"]
+    },
+    "CalculatorItem": {
+      "title": "CalculatorItem",
+      "description": "Dynamic BOQ line item used in the public MK-Teck Price Calculator, BOM offers, quotations, and invoices with supplier link",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Line item ID", "maxLength": 128 },
+        "category": { "type": "string", "description": "System category", "enum": ["cctv", "intercom", "bms", "smart_software", "cabling", "sla"] },
+        "nameAr": { "type": "string", "description": "Arabic item name", "maxLength": 150 },
+        "nameEn": { "type": "string", "description": "English item name", "maxLength": 150 },
+        "unitLabelAr": { "type": "string", "description": "Unit name in Arabic", "maxLength": 60 },
+        "unitLabelEn": { "type": "string", "description": "Unit name in English", "maxLength": 60 },
+        "inputType": { "type": "string", "description": "Quantity slider or toggle option", "enum": ["quantity", "toggle"] },
+        "unitPriceEGP": { "type": "number", "description": "Price per unit in EGP (or percentage if isPercentOfSubtotal)" },
+        "supplierId": { "type": "string", "description": "Linked supplier document ID", "maxLength": 128 },
+        "supplierName": { "type": "string", "description": "Linked supplier name", "maxLength": 150 },
+        "isPercentOfSubtotal": { "type": "boolean", "description": "If true, unitPriceEGP represents percentage of hardware subtotal" },
+        "minQty": { "type": "number", "description": "Minimum selectable quantity" },
+        "maxQty": { "type": "number", "description": "Maximum selectable quantity" },
+        "stepQty": { "type": "number", "description": "Step increment" },
+        "defaultQty": { "type": "number", "description": "Default quantity (0 or 1 for toggle)" },
+        "sortOrder": { "type": "number", "description": "Display order" },
+        "isActive": { "type": "boolean", "description": "Whether item is active in calculator" },
+        "updatedAt": { "type": "string", "description": "Last update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "category", "nameAr", "nameEn", "inputType", "unitPriceEGP", "isActive"]
+    },
+    "SurveyRequest": {
+      "title": "SurveyRequest",
+      "description": "Site engineering survey and quote request submitted by prospects",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Request ID", "maxLength": 128 },
+        "clientName": { "type": "string", "description": "Client or representative name", "maxLength": 128 },
+        "clientPhone": { "type": "string", "description": "Client contact phone", "maxLength": 32 },
+        "clientEmail": { "type": "string", "description": "Client email", "maxLength": 254 },
+        "buildingType": { "type": "string", "description": "Type of property", "enum": ["residential_tower", "compound", "commercial_mall", "office_admin", "villa", "factory"] },
+        "systemCategory": { "type": "string", "description": "Requested system", "enum": ["cctv", "intercom", "bms", "full_low_current", "smart_software"] },
+        "siteLocation": { "type": "string", "description": "City / District / Address", "maxLength": 200 },
+        "preferredDate": { "type": "string", "description": "Preferred visit date", "maxLength": 32 },
+        "estimatedUnits": { "type": "number", "description": "Estimated points/units" },
+        "estimatedTotalEGP": { "type": "number", "description": "Estimator calculated EGP total" },
+        "notes": { "type": "string", "description": "Technical requirements", "maxLength": 1000 },
+        "status": { "type": "string", "description": "Pipeline status", "enum": ["pending", "scheduled", "quoted", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "clientName", "clientPhone", "buildingType", "systemCategory", "siteLocation", "status"]
+    },
+    "ClientProject": {
+      "title": "ClientProject",
+      "description": "Active engineering installation, BMS commissioning, or software deployment assigned to a client",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Project ID", "maxLength": 128 },
+        "title": { "type": "string", "description": "Project title", "maxLength": 200 },
+        "clientName": { "type": "string", "description": "Client or building board name", "maxLength": 128 },
+        "clientEmail": { "type": "string", "description": "Client email permitted to access project", "maxLength": 254 },
+        "clientPhone": { "type": "string", "description": "Client phone", "maxLength": 32 },
+        "systemType": { "type": "string", "description": "System deployed", "enum": ["cctv", "intercom", "bms", "full_low_current", "smart_software"] },
+        "siteAddress": { "type": "string", "description": "Site location", "maxLength": 200 },
+        "stage": { "type": "string", "description": "Execution stage", "enum": ["survey", "supply", "installation", "commissioning", "handed_over"] },
+        "handoverLink": { "type": "string", "description": "As-built schematics, NVR guide, or standalone portal URL", "maxLength": 1000 },
+        "warrantyUntil": { "type": "string", "description": "Warranty expiration date", "maxLength": 32 },
+        "notes": { "type": "string", "description": "Engineering handover notes", "maxLength": 2000 },
+        "createdBy": { "type": "string", "description": "Admin UID", "maxLength": 128 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "title", "clientEmail", "systemType", "stage", "createdBy"]
+    },
+    "ProjectTicket": {
+      "title": "ProjectTicket",
+      "description": "Support or technical revision ticket on a client project",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Ticket ID", "maxLength": 128 },
+        "projectId": { "type": "string", "description": "Parent project ID", "maxLength": 128 },
+        "authorUid": { "type": "string", "description": "Author UID", "maxLength": 128 },
+        "authorEmail": { "type": "string", "description": "Author email", "maxLength": 254 },
+        "subject": { "type": "string", "description": "Ticket subject", "maxLength": 150 },
+        "message": { "type": "string", "description": "Ticket details", "maxLength": 1000 },
+        "priority": { "type": "string", "description": "Ticket priority", "enum": ["normal", "urgent"] },
+        "status": { "type": "string", "description": "Ticket status", "enum": ["open", "in_progress", "resolved"] },
+        "adminReply": { "type": "string", "description": "Engineer response", "maxLength": 1000 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "projectId", "authorUid", "authorEmail", "subject", "message", "status"]
+    },
+    "MKInvoice": {
+      "title": "MKInvoice",
+      "description": "Detailed itemized hardware supply, installation, and engineering invoice record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Invoice ID", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "description": "Invoice reference number", "maxLength": 64 },
+        "issueDate": { "type": "string", "description": "Issue date YYYY-MM-DD", "maxLength": 32 },
+        "customerId": { "type": "string", "description": "Optional CRM customer ID", "maxLength": 128 },
+        "clientName": { "type": "string", "description": "Client name", "maxLength": 128 },
+        "clientPhone": { "type": "string", "description": "Client phone", "maxLength": 32 },
+        "clientEmail": { "type": "string", "description": "Client email", "maxLength": 254 },
+        "projectTitle": { "type": "string", "description": "Project or BOQ title", "maxLength": 250 },
+        "items": { "type": "array", "description": "Itemized invoice line items (description, unit, quantity, unitPriceEGP, lineTotalEGP)" },
+        "subtotalEGP": { "type": "number", "description": "Sum of itemized lines in EGP" },
+        "hardwareTotalEGP": { "type": "number", "description": "Hardware supply cost in EGP" },
+        "installationTotalEGP": { "type": "number", "description": "Installation & commissioning cost in EGP" },
+        "softwareTotalEGP": { "type": "number", "description": "Software / BMS license cost in EGP" },
+        "discountEGP": { "type": "number", "description": "Discount amount in EGP" },
+        "totalEGP": { "type": "number", "description": "Net total EGP" },
+        "paidEGP": { "type": "number", "description": "Paid amount EGP" },
+        "balanceDueEGP": { "type": "number", "description": "Remaining due EGP" },
+        "paymentStatus": { "type": "string", "description": "Payment status", "enum": ["paid", "partial", "unpaid"] },
+        "notes": { "type": "string", "description": "Warranty & terms notes", "maxLength": 1000 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "invoiceNumber", "issueDate", "clientName", "projectTitle", "totalEGP", "paymentStatus"]
+    },
+    "MKQuotation": {
+      "title": "MKQuotation",
+      "description": "Separate itemized BOQ quotation (المقايسة) ready for WhatsApp sharing and A4 print",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Quotation ID", "maxLength": 128 },
+        "quotationNumber": { "type": "string", "description": "Quotation reference number", "maxLength": 64 },
+        "issueDate": { "type": "string", "description": "Issue date YYYY-MM-DD", "maxLength": 32 },
+        "validUntil": { "type": "string", "description": "Offer validity date YYYY-MM-DD", "maxLength": 32 },
+        "customerId": { "type": "string", "description": "Optional CRM customer ID", "maxLength": 128 },
+        "clientName": { "type": "string", "description": "Client name", "maxLength": 128 },
+        "clientPhone": { "type": "string", "description": "Client WhatsApp / phone", "maxLength": 32 },
+        "clientEmail": { "type": "string", "description": "Client email", "maxLength": 254 },
+        "projectTitle": { "type": "string", "description": "Project or BOQ scope title", "maxLength": 250 },
+        "items": { "type": "array", "description": "Itemized BOQ line items (max 50)" },
+        "subtotalEGP": { "type": "number", "description": "Sum of itemized lines in EGP" },
+        "installationFeeEGP": { "type": "number", "description": "Additional installation & cabling fee in EGP" },
+        "softwareFeeEGP": { "type": "number", "description": "BMS / software setup fee in EGP" },
+        "discountPercent": { "type": "number", "description": "Optional discount percent" },
+        "discountEGP": { "type": "number", "description": "Discount value in EGP" },
+        "totalEGP": { "type": "number", "description": "Net quotation total EGP" },
+        "status": { "type": "string", "description": "Quotation status", "enum": ["draft", "sent", "approved", "rejected", "converted"] },
+        "notes": { "type": "string", "description": "Execution & validity terms", "maxLength": 1000 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "quotationNumber", "issueDate", "clientName", "projectTitle", "totalEGP", "status"]
+    },
+    "PortfolioItem": {
+      "title": "PortfolioItem",
+      "description": "Completed engineering work showcase (سابقة الأعمال) with photos and descriptions managed from Admin Portal",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Portfolio item ID", "maxLength": 128 },
+        "titleAr": { "type": "string", "description": "Arabic project title", "maxLength": 160 },
+        "titleEn": { "type": "string", "description": "English project title", "maxLength": 160 },
+        "locationAr": { "type": "string", "description": "Arabic site/location", "maxLength": 160 },
+        "locationEn": { "type": "string", "description": "English site/location", "maxLength": 160 },
+        "systemCategory": { "type": "string", "description": "System deployed", "enum": ["cctv", "intercom", "bms", "full_low_current", "smart_software"] },
+        "descriptionAr": { "type": "string", "description": "Arabic work description", "maxLength": 1500 },
+        "descriptionEn": { "type": "string", "description": "English work description", "maxLength": 1500 },
+        "completionDate": { "type": "string", "description": "Completion date or year", "maxLength": 32 },
+        "images": { "type": "array", "description": "Up to 4 project photos (compressed data URLs or HTTPS URLs)" },
+        "isPublished": { "type": "boolean", "description": "Public visibility flag" },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "titleAr", "titleEn", "descriptionAr", "descriptionEn", "systemCategory", "isPublished"]
+    },
+    "MKReview": {
+      "title": "MKReview",
+      "description": "Verified client testimonial with admin moderation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Review ID", "maxLength": 128 },
+        "authorUid": { "type": "string", "description": "Author UID", "maxLength": 128 },
+        "authorName": { "type": "string", "description": "Client name", "maxLength": 128 },
+        "authorEmail": { "type": "string", "description": "Client email", "maxLength": 254 },
+        "organization": { "type": "string", "description": "Building, compound, or company name", "maxLength": 150 },
+        "systemCategory": { "type": "string", "description": "System deployed", "enum": ["cctv", "intercom", "bms", "full_low_current", "smart_software"] },
+        "rating": { "type": "number", "description": "Rating 1-5" },
+        "comment": { "type": "string", "description": "Review text", "maxLength": 1000 },
+        "status": { "type": "string", "description": "Moderation status", "enum": ["pending", "approved", "rejected"] },
+        "isFeatured": { "type": "boolean", "description": "Featured on landing page" },
+        "adminReply": { "type": "string", "description": "Optional reply from MK-Teck", "maxLength": 1000 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "authorUid", "authorName", "rating", "comment", "status"]
+    }
+  },
+  "firestore": {
+    "/admin_emails/{adminEmail}": {
+      "schema": "AdminEmail",
+      "description": "Authorized admin emails registry; primary master admin is minakhairat1@gmail.com"
+    },
+    "/mk_users/{userId}": {
+      "schema": "MKUser",
+      "description": "MK-Teck user profile documents indexed by Firebase Auth UID"
+    },
+    "/mk_customers/{customerId}": {
+      "schema": "MKCustomer",
+      "description": "Admin-managed CRM records for MK-Teck clients"
+    },
+    "/mk_suppliers/{supplierId}": {
+      "schema": "MKSupplier",
+      "description": "Admin-managed hardware and cabling suppliers registry"
+    },
+    "/mk_packages/{packageId}": {
+      "schema": "SolutionPackage",
+      "description": "Dynamic BOM-based hardware & BMS offer packages displayed on MK-Teck site"
+    },
+    "/mk_calculator_items/{itemId}": {
+      "schema": "CalculatorItem",
+      "description": "Dynamic BOQ line items powering the interactive price calculator and linked to suppliers"
+    },
+    "/mk_survey_requests/{requestId}": {
+      "schema": "SurveyRequest",
+      "description": "Site engineering survey & quote requests"
+    },
+    "/mk_projects/{projectId}": {
+      "schema": "ClientProject",
+      "description": "Client installation & BMS projects"
+    },
+    "/mk_projects/{projectId}/tickets/{ticketId}": {
+      "schema": "ProjectTicket",
+      "description": "Client support tickets per project"
+    },
+    "/mk_invoices/{invoiceId}": {
+      "schema": "MKInvoice",
+      "description": "Detailed itemized hardware, installation, and BMS invoices"
+    },
+    "/mk_quotations/{quotationId}": {
+      "schema": "MKQuotation",
+      "description": "Separate itemized BOQ quotations (المقايسات) for WhatsApp sharing & print"
+    },
+    "/mk_portfolio/{portfolioId}": {
+      "schema": "PortfolioItem",
+      "description": "Published MK-Teck previous work (سابقة الأعمال) with photos & descriptions"
+    },
+    "/mk_reviews/{reviewId}": {
+      "schema": "MKReview",
+      "description": "Client reviews with moderation workflow"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "MK-Teck | Low-Current & Building Management Systems",
+  "description": "MK-Teck Engineering Platform for Low-Current Systems (CCTV, IP Intercom, Access Control, Fire Alarm), Building Management Systems (BMS), Hardware Supply & Installation, and Custom Smart Building Software.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
