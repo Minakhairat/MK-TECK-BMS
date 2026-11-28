@@ -94,7 +94,7 @@ export const MKSurveyContact: React.FC<MKSurveyContactProps> = ({
   return (
     <section
       id="contact"
-      className="py-16 lg:py-20 bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white"
+      className="py-12 sm:py-16 lg:py-20 bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white safe-x"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">

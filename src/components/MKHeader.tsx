@@ -6,6 +6,7 @@ import { MK_IMAGES } from '../data/mkContent';
 import { useAuth } from '../context/AuthContext';
 import { PWAInstallButton } from './PWAInstallButton';
 import { UserAvatar } from './UserAvatar';
+import { UserConnectionStatus } from './UserConnectionStatus';
 
 interface MKHeaderProps {
   lang: Language;
@@ -59,8 +60,8 @@ export const MKHeader: React.FC<MKHeaderProps> = ({
   const displayName = user?.displayName || user?.email?.split('@')[0] || '';
 
   return (
-    <header className="sticky top-0 z-40 bg-[#102A43] text-white border-b border-white/10">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4 lg:gap-6">
+    <header className="sticky top-0 z-40 bg-[#102A43] text-white border-b border-white/10 safe-top safe-x">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-4 lg:gap-6">
         {/* Zone 1: Brand icon + wordmark */}
         <a
           href="#top"
@@ -68,17 +69,17 @@ export const MKHeader: React.FC<MKHeaderProps> = ({
             e.preventDefault();
             window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
-          className="inline-flex items-center gap-2.5 font-latin text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00B4D8]"
+          className="inline-flex items-center gap-1.5 sm:gap-2.5 font-latin text-sm sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#00B4D8] min-h-[38px]"
         >
           <img
             src={MK_IMAGES.logo}
             alt="MK-Teck"
-            className="w-8 h-8 rounded-lg border border-white/20 object-cover shrink-0"
+            className="w-6 h-6 sm:w-8 sm:h-8 rounded-md sm:rounded-lg border border-white/20 object-cover shrink-0"
           />
           <span>MK-Teck</span>
         </a>
 
-        {/* Zone 2: Desktop / Tablet navigation links */}
+        {/* Zone 2: Desktop navigation links */}
         <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-200">
           {navItems.map((item) => (
             <button
@@ -92,16 +93,22 @@ export const MKHeader: React.FC<MKHeaderProps> = ({
           ))}
         </nav>
 
-        {/* Zone 3: User Avatar (when signed in) + PWA Install + Primary CTA + Mobile/Tablet Drawer Toggle */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Zone 3: Connection Status + User Avatar + PWA Install + Always-visible CTA + Menu */}
+        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+          <UserConnectionStatus
+            lang={lang}
+            onOpenAuth={onOpenAuth}
+            onOpenPortal={handleOpenPortal}
+          />
+
           {user && (
             <button
               type="button"
               onClick={handleOpenPortal}
               title={user.email || displayName}
-              className="inline-flex items-center gap-2 px-2 sm:px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-colors shrink-0 cursor-pointer min-h-[40px]"
+              className="inline-flex items-center gap-1.5 p-0.5 sm:px-2.5 sm:py-1.5 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white transition-colors shrink-0 cursor-pointer min-h-[34px] sm:min-h-[40px]"
             >
-              <UserAvatar user={user} size="sm" />
+              <UserAvatar user={user} size="xs" className="sm:w-7 sm:h-7" />
               <span className="hidden md:inline text-xs font-semibold max-w-[110px] truncate">
                 {displayName}
               </span>
@@ -113,7 +120,7 @@ export const MKHeader: React.FC<MKHeaderProps> = ({
           <button
             type="button"
             onClick={onRequestSurvey}
-            className="hidden sm:inline-flex items-center justify-center px-4 lg:px-5 py-2.5 text-xs font-bold bg-[#00B4D8] text-[#102A43] rounded-lg hover:bg-[#38C9E8] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+            className="inline-flex items-center justify-center px-2 sm:px-4 lg:px-5 py-1.5 sm:py-2.5 text-[11px] sm:text-xs font-bold bg-[#00B4D8] text-[#102A43] rounded-lg hover:bg-[#38C9E8] transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[34px] sm:min-h-[40px]"
           >
             {lang === 'ar' ? 'اطلب معاينة' : 'Request Survey'}
           </button>
@@ -122,7 +129,7 @@ export const MKHeader: React.FC<MKHeaderProps> = ({
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label={lang === 'ar' ? 'فتح القائمة' : 'Toggle menu'}
-            className="lg:hidden p-2 text-white hover:text-[#00B4D8] transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+            className="lg:hidden p-1.5 text-white hover:text-[#00B4D8] transition-colors min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer shrink-0"
           >
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

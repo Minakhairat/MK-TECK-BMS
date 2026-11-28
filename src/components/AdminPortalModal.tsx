@@ -17,6 +17,7 @@ import {
   Check,
   Search,
   Pencil,
+  Menu,
 } from 'lucide-react';
 import {
   AdminEmailRecord,
@@ -95,6 +96,7 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const isAr = lang === 'ar';
   const { user, isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('surveys');
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
 
   // Firestore Collections
@@ -333,6 +335,8 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     id: AdminTab;
     labelAr: string;
     labelEn: string;
+    shortAr: string;
+    shortEn: string;
     icon: React.ReactNode;
     count?: number;
   }[] = [
@@ -340,86 +344,115 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       id: 'surveys',
       labelAr: 'طلبات المعاينة',
       labelEn: 'Surveys',
-      icon: <ClipboardList className="w-4 h-4" />,
+      shortAr: 'المعاينات',
+      shortEn: 'Surveys',
+      icon: <ClipboardList className="w-4 h-4 shrink-0" />,
       count: surveys.length,
     },
     {
       id: 'customers',
       labelAr: 'العملاء (CRM)',
       labelEn: 'Customers',
-      icon: <Users className="w-4 h-4" />,
+      shortAr: 'العملاء',
+      shortEn: 'Clients',
+      icon: <Users className="w-4 h-4 shrink-0" />,
       count: customers.length,
     },
     {
       id: 'suppliers',
       labelAr: 'الموردين',
       labelEn: 'Suppliers',
-      icon: <Truck className="w-4 h-4" />,
+      shortAr: 'الموردين',
+      shortEn: 'Vendors',
+      icon: <Truck className="w-4 h-4 shrink-0" />,
       count: suppliers.length,
     },
     {
       id: 'quotations',
       labelAr: 'المقايسات (واتساب)',
       labelEn: 'Quotations',
-      icon: <FileSpreadsheet className="w-4 h-4" />,
+      shortAr: 'المقايسات',
+      shortEn: 'Quotes',
+      icon: <FileSpreadsheet className="w-4 h-4 shrink-0" />,
       count: quotations.length,
     },
     {
       id: 'invoices',
       labelAr: 'الفواتير التفصيلية',
       labelEn: 'Invoices',
-      icon: <FileText className="w-4 h-4" />,
+      shortAr: 'الفواتير',
+      shortEn: 'Invoices',
+      icon: <FileText className="w-4 h-4 shrink-0" />,
       count: invoices.length,
     },
     {
       id: 'packages',
       labelAr: 'العروض (BOM) والبنود',
       labelEn: 'BOM Offers & BOQ',
-      icon: <Package className="w-4 h-4" />,
+      shortAr: 'العروض',
+      shortEn: 'BOM',
+      icon: <Package className="w-4 h-4 shrink-0" />,
       count: packages.length + calculatorItems.length,
     },
     {
       id: 'portfolio',
       labelAr: 'سابقة الأعمال',
       labelEn: 'Portfolio',
-      icon: <Images className="w-4 h-4" />,
+      shortAr: 'الأعمال',
+      shortEn: 'Work',
+      icon: <Images className="w-4 h-4 shrink-0" />,
       count: portfolioItems.length,
     },
     {
       id: 'projects',
       labelAr: 'مشاريع البوابة',
       labelEn: 'Client Projects',
-      icon: <FolderKanban className="w-4 h-4" />,
+      shortAr: 'المشاريع',
+      shortEn: 'Projects',
+      icon: <FolderKanban className="w-4 h-4 shrink-0" />,
       count: projects.length,
     },
     {
       id: 'reviews',
       labelAr: 'التقييمات',
       labelEn: 'Reviews',
-      icon: <Star className="w-4 h-4" />,
+      shortAr: 'التقييمات',
+      shortEn: 'Reviews',
+      icon: <Star className="w-4 h-4 shrink-0" />,
       count: reviews.length,
     },
     {
       id: 'admins',
       labelAr: 'إيميلات الإدارة',
       labelEn: 'Admin Team',
-      icon: <UserPlus className="w-4 h-4" />,
+      shortAr: 'الإدارة',
+      shortEn: 'Admins',
+      icon: <UserPlus className="w-4 h-4 shrink-0" />,
       count: adminEmails.length + 1,
     },
   ];
 
   return (
     <>
-      <div className="fixed inset-0 z-50 bg-[#102A43]/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4">
-        <div className="w-full max-w-6xl h-[92vh] bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden flex flex-col">
+      <div className="fixed inset-0 z-50 bg-[#102A43]/80 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4">
+        <div className="w-full max-w-6xl h-[100dvh] sm:h-[92vh] bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white sm:border border-slate-200 dark:border-slate-700 sm:rounded-xl overflow-hidden flex flex-col">
           {/* Top Bar */}
-          <div className="px-6 py-4 bg-[#102A43] text-white flex items-center justify-between gap-4 border-b border-white/10">
-            <div className="flex items-center gap-3 min-w-0">
+          <div className="px-3 sm:px-6 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:py-4 bg-[#102A43] text-white flex items-center justify-between gap-2 sm:gap-3 border-b border-white/10 safe-x">
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => setIsMobileSidebarOpen((prev) => !prev)}
+                aria-label={isAr ? 'القائمة الجانبية' : 'Toggle sidebar'}
+                className="md:hidden inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-bold shrink-0 cursor-pointer min-h-[38px]"
+              >
+                {isMobileSidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+                <span>{isAr ? 'القائمة' : 'Menu'}</span>
+              </button>
               <UserAvatar user={user} size="md" />
               <div className="truncate">
                 <div className="text-sm font-bold truncate flex items-center gap-1.5">
                   <ShieldCheck className="w-4 h-4 text-[#00B4D8] shrink-0" />
-                  <span>
+                  <span className="truncate">
                     {isAr ? 'لوحة إدارة MK-Teck الهندسية' : 'MK-Teck Engineering Admin Console'}
                   </span>
                 </div>
@@ -433,39 +466,77 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Close"
-              className="p-2 text-slate-300 hover:text-white cursor-pointer"
+              className="p-2 text-slate-300 hover:text-white cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
-            {/* Sidebar Navigation */}
-            <aside className="w-full md:w-64 bg-[#F1F5F9] dark:bg-[#102A43] border-b md:border-b-0 md:border-e border-slate-200 dark:border-slate-700 p-3 flex md:flex-col gap-1 overflow-x-auto md:overflow-y-auto shrink-0">
-              {tabs.map((t) => (
+          <div className="flex-1 flex flex-row overflow-hidden relative">
+            {/* Mobile backdrop when vertical sidebar is open */}
+            {isMobileSidebarOpen && (
+              <div
+                aria-hidden="true"
+                onClick={() => setIsMobileSidebarOpen(false)}
+                className="md:hidden absolute inset-0 z-20 bg-[#102A43]/50 backdrop-blur-[1px]"
+              />
+            )}
+
+            {/* Vertical Sidebar Navigation: Desktop always visible; Mobile completely hides when dismissed and reopens from Sidebar button */}
+            <aside
+              className={`${
+                isMobileSidebarOpen
+                  ? 'flex absolute inset-y-0 start-0 z-30 w-64 shadow-2xl'
+                  : 'hidden'
+              } md:static md:flex md:w-64 md:shadow-none bg-[#F1F5F9] dark:bg-[#102A43] border-e border-slate-200 dark:border-slate-700 p-3 flex-col gap-1 overflow-y-auto shrink-0 safe-bottom`}
+            >
+              <div className="md:hidden flex items-center justify-between pb-2 mb-1 border-b border-slate-200 dark:border-slate-700">
+                <span className="text-xs font-extrabold text-[#102A43] dark:text-[#00B4D8]">
+                  {isAr ? 'أقسام لوحة الإدارة' : 'Admin Sections'}
+                </span>
                 <button
-                  key={t.id}
                   type="button"
-                  onClick={() => setActiveTab(t.id)}
-                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg text-xs font-bold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
-                    activeTab === t.id
-                      ? 'bg-[#102A43] dark:bg-[#00B4D8] text-white dark:text-[#102A43]'
-                      : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10'
-                  }`}
+                  onClick={() => setIsMobileSidebarOpen(false)}
+                  aria-label={isAr ? 'إخفاء القائمة الجانبية' : 'Hide sidebar'}
+                  className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-200/80 dark:bg-white/10 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer"
                 >
-                  <span className="flex items-center gap-2">
-                    {t.icon}
-                    <span>{isAr ? t.labelAr : t.labelEn}</span>
-                  </span>
-                  {t.count !== undefined && (
-                    <span className="font-tech text-[11px] opacity-80 tabular-nums">{t.count}</span>
-                  )}
+                  <X className="w-3.5 h-3.5" />
+                  <span>{isAr ? 'إخفاء' : 'Hide'}</span>
                 </button>
-              ))}
+              </div>
+
+              {tabs.map((t) => {
+                const isActive = activeTab === t.id;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setActiveTab(t.id)}
+                    title={isAr ? t.labelAr : t.labelEn}
+                    className={`flex flex-row items-center justify-between px-3.5 py-2.5 text-start gap-2 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer min-h-[44px] ${
+                      isActive
+                        ? 'bg-[#102A43] dark:bg-[#00B4D8] text-white dark:text-[#102A43]'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10'
+                    }`}
+                  >
+                    <span className="flex flex-row items-center gap-2 min-w-0">
+                      {t.icon}
+                      <span className="text-xs truncate">
+                        {isAr ? t.labelAr : t.labelEn}
+                      </span>
+                    </span>
+                    {t.count !== undefined && (
+                      <span className="font-tech text-[11px] tabular-nums opacity-80 shrink-0">
+                        {t.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
             </aside>
 
             {/* Main Workspace */}
-            <main className="flex-1 p-5 sm:p-6 overflow-y-auto space-y-6">
+            <main className="flex-1 min-w-0 p-3 sm:p-5 lg:p-6 overflow-y-auto space-y-5 sm:space-y-6 safe-bottom">
               {/* TAB 1: SURVEYS */}
               {activeTab === 'surveys' && (
                 <div className="space-y-4">

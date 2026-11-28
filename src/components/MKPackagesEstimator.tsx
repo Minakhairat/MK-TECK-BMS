@@ -132,7 +132,7 @@ export const MKPackagesEstimator: React.FC<MKPackagesEstimatorProps> = ({
   return (
     <section
       id="packages"
-      className="py-16 lg:py-20 bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border-b border-slate-200 dark:border-slate-800"
+      className="py-12 sm:py-16 lg:py-20 bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border-b border-slate-200 dark:border-slate-800 safe-x"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">

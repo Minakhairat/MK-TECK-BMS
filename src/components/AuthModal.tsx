@@ -41,7 +41,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, lang, onClose }) =
 
   return (
     <div className="fixed inset-0 z-50 bg-[#102A43]/75 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white dark:bg-[#102A43] text-[#102A43] dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl p-6 sm:p-8 relative">
+      <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-white dark:bg-[#102A43] text-[#102A43] dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl p-6 sm:p-8 relative">
         <button
           type="button"
           onClick={onClose}

@@ -86,13 +86,13 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#102A43]/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-4xl max-h-[90vh] bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden flex flex-col">
-        <div className="px-6 py-4 bg-[#102A43] text-white flex items-center justify-between">
+    <div className="fixed inset-0 z-50 bg-[#102A43]/80 backdrop-blur-xs flex items-center justify-center p-0 sm:p-4">
+      <div className="w-full max-w-4xl h-[100dvh] sm:h-auto sm:max-h-[90vh] bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white sm:border border-slate-200 dark:border-slate-700 sm:rounded-xl overflow-hidden flex flex-col">
+        <div className="px-4 sm:px-6 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:py-4 bg-[#102A43] text-white flex items-center justify-between gap-3 safe-x">
           <div className="flex items-center gap-3 min-w-0">
             <UserAvatar user={user} size="md" />
             <div className="min-w-0">
-              <h2 className="text-lg font-bold truncate">
+              <h2 className="text-base sm:text-lg font-bold truncate">
                 {isAr ? 'بوابة عملاء MK-Teck' : 'MK-Teck Client Portal'}
               </h2>
               <p className="text-xs text-slate-300 font-tech truncate">
@@ -105,13 +105,13 @@ export const ClientPortalModal: React.FC<ClientPortalModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="p-2 text-slate-300 hover:text-white cursor-pointer"
+            className="p-2 text-slate-300 hover:text-white cursor-pointer min-w-[40px] min-h-[40px] flex items-center justify-center shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        <div className="p-6 overflow-y-auto space-y-8">
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-8 safe-bottom">
           {/* Projects */}
           <div>
             <h3 className="text-base font-bold mb-3 flex items-center gap-2">

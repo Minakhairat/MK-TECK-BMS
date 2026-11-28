@@ -14,7 +14,7 @@ export const MKFooter: React.FC<MKFooterProps> = ({ lang, onOpenAuth }) => {
   const isAr = lang === 'ar';
 
   return (
-    <footer className="bg-[#102A43] text-slate-300 border-t border-white/10">
+    <footer className="bg-[#102A43] text-slate-300 border-t border-white/10 safe-bottom safe-x">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
           <div className="inline-flex items-center gap-2.5 font-latin text-lg font-extrabold text-white mb-2">

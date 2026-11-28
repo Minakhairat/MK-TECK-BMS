@@ -25,7 +25,7 @@ export const MKSystemsBento: React.FC<MKSystemsBentoProps> = ({
       {/* Section 1: Low-Current Hardware & Installation Capabilities */}
       <section
         id="systems"
-        className="py-16 lg:py-20 bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border-b border-slate-200 dark:border-slate-800"
+        className="py-12 sm:py-16 lg:py-20 bg-white dark:bg-[#0B1D2E] text-[#102A43] dark:text-white border-b border-slate-200 dark:border-slate-800 safe-x"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl mb-12">
@@ -171,7 +171,7 @@ export const MKSystemsBento: React.FC<MKSystemsBentoProps> = ({
       {/* Section 2: BMS & Custom Standalone Building Software Solutions */}
       <section
         id="bms-software"
-        className="py-16 lg:py-20 bg-[#F1F5F9] dark:bg-[#102A43] text-[#102A43] dark:text-white border-b border-slate-200 dark:border-slate-700"
+        className="py-12 sm:py-16 lg:py-20 bg-[#F1F5F9] dark:bg-[#102A43] text-[#102A43] dark:text-white border-b border-slate-200 dark:border-slate-700 safe-x"
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">

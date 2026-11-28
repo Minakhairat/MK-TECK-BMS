@@ -59,7 +59,7 @@ export const MKHero: React.FC<MKHeroProps> = ({
       ];
 
   return (
-    <section id="top" className="bg-[#102A43] text-white border-b border-white/10">
+    <section id="top" className="bg-[#102A43] text-white border-b border-white/10 safe-x">
       {/* Compact Utility Bar inside Hero */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4 pb-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 text-xs text-slate-300 border-b border-white/10">
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-medium">

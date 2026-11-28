@@ -8,12 +8,14 @@ import { usePWAInstall } from '../hooks/usePWAInstall';
 interface PWAInstallButtonProps {
   lang: Language;
   variant?: 'header' | 'drawer' | 'footer';
+  className?: string;
   onActionComplete?: () => void;
 }
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   lang,
   variant = 'header',
+  className = '',
   onActionComplete,
 }) => {
   const isAr = lang === 'ar';
@@ -38,11 +40,15 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
       ? 'w-full px-4 py-3 text-sm font-bold rounded-lg border border-[#00B4D8]/60 text-[#00B4D8] hover:bg-[#00B4D8]/10 transition-colors inline-flex items-center justify-center gap-2 cursor-pointer'
       : variant === 'footer'
       ? 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#00B4D8]/15 border border-[#00B4D8]/50 hover:bg-[#00B4D8] hover:text-[#102A43] text-[#00B4D8] font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0'
-      : 'inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]';
+      : 'hidden sm:inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold rounded-lg border border-white/25 bg-white/10 hover:bg-white/20 text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]';
 
   return (
     <>
-      <button type="button" onClick={handleClick} className={buttonClasses}>
+      <button
+        type="button"
+        onClick={handleClick}
+        className={className ? `${buttonClasses} ${className}` : buttonClasses}
+      >
         <Download className="w-3.5 h-3.5 text-[#00B4D8] shrink-0" />
         <span className={variant === 'header' ? 'hidden sm:inline' : ''}>
           {isAr ? 'تثبيت التطبيق' : 'Install App'}
