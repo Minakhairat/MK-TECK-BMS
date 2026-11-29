@@ -17,7 +17,7 @@ export const MK_CONTACT = {
   phoneDisplay: '01200224513',
   telHref: 'tel:+201200224513',
   whatsappHref: 'https://wa.me/201200224513',
-  email: 'minakhairat1@gmail.com',
+  email: 'MK@MK-TECK.com',
   hqAr: 'القاهرة الكبرى — نخدم جميع المحافظات',
   hqEn: 'Greater Cairo — Serving All Governorates',
 };
