@@ -43,7 +43,7 @@ export function buildQuotationWhatsAppText(q: MKQuotation, isAr: boolean): strin
     if (q.notes) {
       lines.push(`ملاحظات: ${q.notes}`);
     }
-    lines.push(`للتواصل: ${MK_CONTACT.phoneDisplay}`);
+    lines.push(`للتواصل: ${MK_CONTACT.phoneDisplay} | ${MK_CONTACT.email}`);
   } else {
     lines.push(`*MK-Teck Engineering Quotation / BOQ*`);
     lines.push(`Ref: ${q.quotationNumber}`);
@@ -69,7 +69,7 @@ export function buildQuotationWhatsAppText(q: MKQuotation, isAr: boolean): strin
     if (q.notes) {
       lines.push(`Notes: ${q.notes}`);
     }
-    lines.push(`Contact: ${MK_CONTACT.phoneDisplay}`);
+    lines.push(`Contact: ${MK_CONTACT.phoneDisplay} | ${MK_CONTACT.email}`);
   }
   return lines.join('\n');
 }

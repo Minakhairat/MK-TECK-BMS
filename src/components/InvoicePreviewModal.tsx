@@ -369,7 +369,7 @@ export const InvoicePreviewModal: React.FC<InvoicePreviewModalProps> = ({
           <div className="pt-4 border-t border-slate-200 text-[11px] text-slate-500 flex flex-wrap justify-between gap-2">
             <span>MK-Teck Engineering Platforms</span>
             <span className="font-tech" dir="ltr">
-              Tel / WhatsApp: {MK_CONTACT.phoneDisplay}
+              Tel / WhatsApp: {MK_CONTACT.phoneDisplay} · {MK_CONTACT.email}
             </span>
           </div>
         </div>
