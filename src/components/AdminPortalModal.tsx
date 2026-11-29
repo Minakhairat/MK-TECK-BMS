@@ -18,14 +18,20 @@ import {
   Search,
   Pencil,
   Menu,
+  Warehouse,
+  Wallet,
+  ChevronDown,
 } from 'lucide-react';
 import {
   AdminEmailRecord,
   BuildingType,
   CalculatorItem,
   ClientProject,
+  FinanceEntry,
+  InventoryMovement,
   Language,
   MKCustomer,
+  MKInventoryItem,
   MKInvoice,
   MKQuotation,
   MKReview,
@@ -60,6 +66,9 @@ import {
   subscribeAllReviews,
   moderateReview,
   deleteReview,
+  subscribeInventory,
+  subscribeInventoryMovements,
+  subscribeFinanceEntries,
 } from '../services/mkTeckService';
 import { InvoicePreviewModal } from './InvoicePreviewModal';
 import { AdminCustomersTab } from './admin/AdminCustomersTab';
@@ -68,6 +77,8 @@ import { AdminPricingBomTab } from './admin/AdminPricingBomTab';
 import { AdminQuotationsTab } from './admin/AdminQuotationsTab';
 import { AdminInvoicesTab } from './admin/AdminInvoicesTab';
 import { AdminPortfolioTab } from './admin/AdminPortfolioTab';
+import { AdminInventoryTab } from './admin/AdminInventoryTab';
+import { AdminFinanceTab } from './admin/AdminFinanceTab';
 import { UserAvatar } from './UserAvatar';
 
 interface AdminPortalModalProps {
@@ -83,6 +94,8 @@ type AdminTab =
   | 'quotations'
   | 'invoices'
   | 'packages'
+  | 'inventory'
+  | 'finance'
   | 'portfolio'
   | 'projects'
   | 'reviews'
@@ -97,7 +110,12 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const { user, isAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState<AdminTab>('surveys');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(true);
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>({});
   const [searchTerm, setSearchTerm] = useState('');
+
+  const toggleSidebarSection = (sectionId: string) => {
+    setCollapsedSections((prev) => ({ ...prev, [sectionId]: !prev[sectionId] }));
+  };
 
   // Firestore Collections
   const [surveys, setSurveys] = useState<SurveyRequest[]>([]);
@@ -107,6 +125,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
   const [invoices, setInvoices] = useState<MKInvoice[]>([]);
   const [packages, setPackages] = useState<SolutionPackage[]>([]);
   const [calculatorItems, setCalculatorItems] = useState<CalculatorItem[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<MKInventoryItem[]>([]);
+  const [inventoryMovements, setInventoryMovements] = useState<InventoryMovement[]>([]);
+  const [financeEntries, setFinanceEntries] = useState<FinanceEntry[]>([]);
   const [portfolioItems, setPortfolioItems] = useState<PortfolioItem[]>([]);
   const [projects, setProjects] = useState<ClientProject[]>([]);
   const [reviews, setReviews] = useState<MKReview[]>([]);
@@ -156,6 +177,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     const u9 = subscribeProjects(true, user?.email, setProjects, (e) => console.error(e));
     const u10 = subscribeAllReviews(setReviews, (e) => console.error(e));
     const u11 = subscribeAdminEmails(setAdminEmails, (e) => console.error(e));
+    const u12 = subscribeInventory(setInventoryItems, (e) => console.error(e));
+    const u13 = subscribeInventoryMovements(setInventoryMovements, (e) => console.error(e));
+    const u14 = subscribeFinanceEntries(setFinanceEntries, (e) => console.error(e));
 
     return () => {
       u1();
@@ -169,6 +193,9 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
       u9();
       u10();
       u11();
+      u12();
+      u13();
+      u14();
     };
   }, [isOpen, isAdmin, user?.email]);
 
@@ -331,104 +358,129 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
     }
   };
 
-  const tabs: {
-    id: AdminTab;
-    labelAr: string;
-    labelEn: string;
-    shortAr: string;
-    shortEn: string;
-    icon: React.ReactNode;
-    count?: number;
+  const sidebarSections: {
+    id: string;
+    titleAr: string;
+    titleEn: string;
+    items: {
+      id: AdminTab;
+      labelAr: string;
+      labelEn: string;
+      icon: React.ReactNode;
+      count?: number;
+    }[];
   }[] = [
     {
-      id: 'surveys',
-      labelAr: 'طلبات المعاينة',
-      labelEn: 'Surveys',
-      shortAr: 'المعاينات',
-      shortEn: 'Surveys',
-      icon: <ClipboardList className="w-4 h-4 shrink-0" />,
-      count: surveys.length,
+      id: 'clients',
+      titleAr: 'قسم العملاء والمشاريع',
+      titleEn: 'Clients & Projects',
+      items: [
+        {
+          id: 'surveys',
+          labelAr: 'طلبات المعاينة',
+          labelEn: 'Surveys',
+          icon: <ClipboardList className="w-4 h-4 shrink-0" />,
+          count: surveys.length,
+        },
+        {
+          id: 'customers',
+          labelAr: 'العملاء (CRM)',
+          labelEn: 'Customers',
+          icon: <Users className="w-4 h-4 shrink-0" />,
+          count: customers.length,
+        },
+        {
+          id: 'projects',
+          labelAr: 'مشاريع البوابة',
+          labelEn: 'Client Projects',
+          icon: <FolderKanban className="w-4 h-4 shrink-0" />,
+          count: projects.length,
+        },
+      ],
     },
     {
-      id: 'customers',
-      labelAr: 'العملاء (CRM)',
-      labelEn: 'Customers',
-      shortAr: 'العملاء',
-      shortEn: 'Clients',
-      icon: <Users className="w-4 h-4 shrink-0" />,
-      count: customers.length,
+      id: 'finance',
+      titleAr: 'قسم المالية والمخازن',
+      titleEn: 'Finance & Inventory',
+      items: [
+        {
+          id: 'quotations',
+          labelAr: 'المقايسات (واتساب)',
+          labelEn: 'Quotations',
+          icon: <FileSpreadsheet className="w-4 h-4 shrink-0" />,
+          count: quotations.length,
+        },
+        {
+          id: 'invoices',
+          labelAr: 'الفواتير التفصيلية',
+          labelEn: 'Invoices',
+          icon: <FileText className="w-4 h-4 shrink-0" />,
+          count: invoices.length,
+        },
+        {
+          id: 'finance',
+          labelAr: 'الصادر والوارد والأرباح',
+          labelEn: 'Treasury & Profit',
+          icon: <Wallet className="w-4 h-4 shrink-0" />,
+          count: financeEntries.length,
+        },
+        {
+          id: 'inventory',
+          labelAr: 'إدارة المخزون',
+          labelEn: 'Inventory',
+          icon: <Warehouse className="w-4 h-4 shrink-0" />,
+          count: inventoryItems.length,
+        },
+        {
+          id: 'suppliers',
+          labelAr: 'الموردين',
+          labelEn: 'Suppliers',
+          icon: <Truck className="w-4 h-4 shrink-0" />,
+          count: suppliers.length,
+        },
+      ],
     },
     {
-      id: 'suppliers',
-      labelAr: 'الموردين',
-      labelEn: 'Suppliers',
-      shortAr: 'الموردين',
-      shortEn: 'Vendors',
-      icon: <Truck className="w-4 h-4 shrink-0" />,
-      count: suppliers.length,
+      id: 'website',
+      titleAr: 'قسم الموقع',
+      titleEn: 'Website & Content',
+      items: [
+        {
+          id: 'packages',
+          labelAr: 'العروض (BOM) والبنود',
+          labelEn: 'BOM Offers & BOQ',
+          icon: <Package className="w-4 h-4 shrink-0" />,
+          count: packages.length + calculatorItems.length,
+        },
+        {
+          id: 'portfolio',
+          labelAr: 'سابقة الأعمال',
+          labelEn: 'Portfolio',
+          icon: <Images className="w-4 h-4 shrink-0" />,
+          count: portfolioItems.length,
+        },
+        {
+          id: 'reviews',
+          labelAr: 'التقييمات',
+          labelEn: 'Reviews',
+          icon: <Star className="w-4 h-4 shrink-0" />,
+          count: reviews.length,
+        },
+      ],
     },
     {
-      id: 'quotations',
-      labelAr: 'المقايسات (واتساب)',
-      labelEn: 'Quotations',
-      shortAr: 'المقايسات',
-      shortEn: 'Quotes',
-      icon: <FileSpreadsheet className="w-4 h-4 shrink-0" />,
-      count: quotations.length,
-    },
-    {
-      id: 'invoices',
-      labelAr: 'الفواتير التفصيلية',
-      labelEn: 'Invoices',
-      shortAr: 'الفواتير',
-      shortEn: 'Invoices',
-      icon: <FileText className="w-4 h-4 shrink-0" />,
-      count: invoices.length,
-    },
-    {
-      id: 'packages',
-      labelAr: 'العروض (BOM) والبنود',
-      labelEn: 'BOM Offers & BOQ',
-      shortAr: 'العروض',
-      shortEn: 'BOM',
-      icon: <Package className="w-4 h-4 shrink-0" />,
-      count: packages.length + calculatorItems.length,
-    },
-    {
-      id: 'portfolio',
-      labelAr: 'سابقة الأعمال',
-      labelEn: 'Portfolio',
-      shortAr: 'الأعمال',
-      shortEn: 'Work',
-      icon: <Images className="w-4 h-4 shrink-0" />,
-      count: portfolioItems.length,
-    },
-    {
-      id: 'projects',
-      labelAr: 'مشاريع البوابة',
-      labelEn: 'Client Projects',
-      shortAr: 'المشاريع',
-      shortEn: 'Projects',
-      icon: <FolderKanban className="w-4 h-4 shrink-0" />,
-      count: projects.length,
-    },
-    {
-      id: 'reviews',
-      labelAr: 'التقييمات',
-      labelEn: 'Reviews',
-      shortAr: 'التقييمات',
-      shortEn: 'Reviews',
-      icon: <Star className="w-4 h-4 shrink-0" />,
-      count: reviews.length,
-    },
-    {
-      id: 'admins',
-      labelAr: 'إيميلات الإدارة',
-      labelEn: 'Admin Team',
-      shortAr: 'الإدارة',
-      shortEn: 'Admins',
-      icon: <UserPlus className="w-4 h-4 shrink-0" />,
-      count: adminEmails.length + 1,
+      id: 'system',
+      titleAr: 'قسم الإدارة',
+      titleEn: 'Administration',
+      items: [
+        {
+          id: 'admins',
+          labelAr: 'إيميلات الإدارة',
+          labelEn: 'Admin Team',
+          icon: <UserPlus className="w-4 h-4 shrink-0" />,
+          count: adminEmails.length + 1,
+        },
+      ],
     },
   ];
 
@@ -505,34 +557,75 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                 </button>
               </div>
 
-              {tabs.map((t) => {
-                const isActive = activeTab === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => setActiveTab(t.id)}
-                    title={isAr ? t.labelAr : t.labelEn}
-                    className={`flex flex-row items-center justify-between px-3.5 py-2.5 text-start gap-2 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer min-h-[44px] ${
-                      isActive
-                        ? 'bg-[#102A43] dark:bg-[#00B4D8] text-white dark:text-[#102A43]'
-                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10'
-                    }`}
-                  >
-                    <span className="flex flex-row items-center gap-2 min-w-0">
-                      {t.icon}
-                      <span className="text-xs truncate">
-                        {isAr ? t.labelAr : t.labelEn}
-                      </span>
-                    </span>
-                    {t.count !== undefined && (
-                      <span className="font-tech text-[11px] tabular-nums opacity-80 shrink-0">
-                        {t.count}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              <div className="space-y-3">
+                {sidebarSections.map((section, idx) => {
+                  const isCollapsed = Boolean(collapsedSections[section.id]);
+                  const hasActiveItem = section.items.some((item) => item.id === activeTab);
+                  return (
+                    <div
+                      key={section.id}
+                      className={
+                        idx > 0
+                          ? 'pt-2.5 border-t border-slate-200/80 dark:border-slate-700/80'
+                          : ''
+                      }
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleSidebarSection(section.id)}
+                        aria-expanded={!isCollapsed}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 mb-1 text-start rounded-md text-[11px] font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                          hasActiveItem
+                            ? 'text-[#102A43] dark:text-[#00B4D8]'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-[#102A43] dark:hover:text-slate-200'
+                        }`}
+                      >
+                        <span className="truncate">
+                          {isAr ? section.titleAr : section.titleEn}
+                        </span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 shrink-0 transition-transform duration-150 ${
+                            isCollapsed ? '-rotate-90 rtl:rotate-90' : ''
+                          }`}
+                        />
+                      </button>
+
+                      {!isCollapsed && (
+                        <div className="flex flex-col gap-1">
+                          {section.items.map((t) => {
+                            const isActive = activeTab === t.id;
+                            return (
+                              <button
+                                key={t.id}
+                                type="button"
+                                onClick={() => setActiveTab(t.id)}
+                                title={isAr ? t.labelAr : t.labelEn}
+                                className={`flex flex-row items-center justify-between px-3 py-2 text-start gap-2 rounded-lg text-xs font-bold shrink-0 transition-colors cursor-pointer min-h-[42px] whitespace-nowrap ${
+                                  isActive
+                                    ? 'bg-[#102A43] dark:bg-[#00B4D8] text-white dark:text-[#102A43]'
+                                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-white/10'
+                                }`}
+                              >
+                                <span className="flex flex-row items-center gap-2 min-w-0">
+                                  {t.icon}
+                                  <span className="text-xs truncate">
+                                    {isAr ? t.labelAr : t.labelEn}
+                                  </span>
+                                </span>
+                                {t.count !== undefined && (
+                                  <span className="font-tech text-[11px] tabular-nums opacity-80 shrink-0">
+                                    {t.count}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </aside>
 
             {/* Main Workspace */}
@@ -817,6 +910,28 @@ export const AdminPortalModal: React.FC<AdminPortalModalProps> = ({
                   packages={packages}
                   calculatorItems={calculatorItems}
                   suppliers={suppliers}
+                  inventoryItems={inventoryItems}
+                />
+              )}
+
+              {/* TAB 6B: WAREHOUSE INVENTORY */}
+              {activeTab === 'inventory' && (
+                <AdminInventoryTab
+                  lang={lang}
+                  calculatorItems={calculatorItems}
+                  inventoryItems={inventoryItems}
+                  movements={inventoryMovements}
+                />
+              )}
+
+              {/* TAB 6C: TREASURY, INBOUND/OUTBOUND, EXPENSES & PROFIT */}
+              {activeTab === 'finance' && (
+                <AdminFinanceTab
+                  lang={lang}
+                  entries={financeEntries}
+                  invoices={invoices}
+                  calculatorItems={calculatorItems}
+                  inventoryItems={inventoryItems}
                 />
               )}
 

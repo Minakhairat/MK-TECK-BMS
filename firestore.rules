@@ -205,6 +205,55 @@ service cloud.firestore {
              (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
+    function isValidInventoryItem(data, docId) {
+      return data.keys().hasAll(['itemId', 'supplierPriceEGP', 'stockQty']) &&
+             data.keys().hasOnly(['itemId', 'itemNameAr', 'itemNameEn', 'supplierId', 'supplierName', 'supplierPriceEGP', 'stockQty', 'minStockAlert', 'updatedAt']) &&
+             data.itemId is string && data.itemId == docId && data.itemId.size() <= 128 &&
+             data.supplierPriceEGP is number && data.supplierPriceEGP >= 0 &&
+             data.stockQty is number && data.stockQty >= 0 &&
+             (!('itemNameAr' in data) || (data.itemNameAr is string && data.itemNameAr.size() <= 150)) &&
+             (!('itemNameEn' in data) || (data.itemNameEn is string && data.itemNameEn.size() <= 150)) &&
+             (!('supplierId' in data) || (data.supplierId is string && data.supplierId.size() <= 128)) &&
+             (!('supplierName' in data) || (data.supplierName is string && data.supplierName.size() <= 150)) &&
+             (!('minStockAlert' in data) || (data.minStockAlert is number && data.minStockAlert >= 0)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidInventoryMovement(data) {
+      return data.keys().hasAll(['id', 'itemId', 'type', 'quantity', 'previousQty', 'newQty']) &&
+             data.keys().hasOnly(['id', 'itemId', 'itemName', 'type', 'quantity', 'previousQty', 'newQty', 'unitCostEGP', 'invoiceId', 'invoiceNumber', 'notes', 'createdBy', 'createdAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.itemId is string && data.itemId.size() > 0 && data.itemId.size() <= 128 &&
+             data.type in ['in', 'out', 'invoice_deduct', 'invoice_restore'] &&
+             data.quantity is number && data.quantity >= 0 &&
+             data.previousQty is number && data.previousQty >= 0 &&
+             data.newQty is number && data.newQty >= 0 &&
+             (!('itemName' in data) || (data.itemName is string && data.itemName.size() <= 160)) &&
+             (!('unitCostEGP' in data) || (data.unitCostEGP is number && data.unitCostEGP >= 0)) &&
+             (!('invoiceId' in data) || (data.invoiceId is string && data.invoiceId.size() <= 128)) &&
+             (!('invoiceNumber' in data) || (data.invoiceNumber is string && data.invoiceNumber.size() <= 64)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 254)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidFinanceEntry(data) {
+      return data.keys().hasAll(['id', 'entryDate', 'type', 'category', 'title', 'amountEGP']) &&
+             data.keys().hasOnly(['id', 'entryDate', 'type', 'category', 'title', 'amountEGP', 'paymentMethod', 'relatedId', 'notes', 'createdBy', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
+             data.entryDate is string && data.entryDate.size() > 0 && data.entryDate.size() <= 32 &&
+             data.type in ['income', 'expense'] &&
+             data.category in ['project_income', 'maintenance_income', 'other_income', 'supplier_purchase', 'salary', 'operational_expense', 'transport', 'other_expense'] &&
+             data.title is string && data.title.size() > 0 && data.title.size() <= 200 &&
+             data.amountEGP is number && data.amountEGP >= 0 &&
+             (!('paymentMethod' in data) || (data.paymentMethod in ['cash', 'bank_transfer', 'instapay', 'vodafone_cash', 'check'])) &&
+             (!('relatedId' in data) || (data.relatedId is string && data.relatedId.size() <= 128)) &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 254)) &&
+             (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64)) &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
     function isValidSurveyRequest(data) {
       return data.keys().hasAll(['id', 'clientName', 'clientPhone', 'buildingType', 'systemCategory', 'siteLocation', 'status']) &&
              data.keys().hasOnly(['id', 'clientName', 'clientPhone', 'clientEmail', 'buildingType', 'systemCategory', 'siteLocation', 'preferredDate', 'estimatedUnits', 'estimatedTotalEGP', 'notes', 'status', 'createdAt', 'updatedAt']) &&
@@ -260,7 +309,7 @@ service cloud.firestore {
 
     function isValidMKInvoice(data) {
       return data.keys().hasAll(['id', 'invoiceNumber', 'issueDate', 'clientName', 'projectTitle', 'totalEGP', 'paymentStatus']) &&
-             data.keys().hasOnly(['id', 'invoiceNumber', 'issueDate', 'customerId', 'clientName', 'clientPhone', 'clientEmail', 'projectTitle', 'items', 'subtotalEGP', 'hardwareTotalEGP', 'installationTotalEGP', 'softwareTotalEGP', 'discountEGP', 'totalEGP', 'paidEGP', 'balanceDueEGP', 'paymentStatus', 'notes', 'createdAt', 'updatedAt']) &&
+             data.keys().hasOnly(['id', 'invoiceNumber', 'issueDate', 'customerId', 'clientName', 'clientPhone', 'clientEmail', 'projectTitle', 'items', 'subtotalEGP', 'hardwareTotalEGP', 'installationTotalEGP', 'softwareTotalEGP', 'discountEGP', 'totalEGP', 'paidEGP', 'balanceDueEGP', 'paymentStatus', 'stockDeducted', 'notes', 'createdAt', 'updatedAt']) &&
              data.id is string && data.id.size() > 0 && data.id.size() <= 128 &&
              data.invoiceNumber is string && data.invoiceNumber.size() > 0 && data.invoiceNumber.size() <= 64 &&
              data.issueDate is string && data.issueDate.size() <= 32 &&
@@ -268,6 +317,7 @@ service cloud.firestore {
              data.projectTitle is string && data.projectTitle.size() > 0 && data.projectTitle.size() <= 250 &&
              data.totalEGP is number && data.totalEGP >= 0 &&
              data.paymentStatus in ['paid', 'partial', 'unpaid'] &&
+             (!('stockDeducted' in data) || (data.stockDeducted is bool)) &&
              (!('customerId' in data) || (data.customerId is string && data.customerId.size() <= 128)) &&
              (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 32)) &&
              (!('clientEmail' in data) || (data.clientEmail is string && data.clientEmail.size() <= 254)) &&
@@ -407,13 +457,40 @@ service cloud.firestore {
       allow delete: if isValidId(packageId) && isAdmin();
     }
 
-    // 6. Dynamic Price Calculator BOQ Items (Public Read, Admin Write)
+    // 6. Dynamic Price Calculator BOQ Items (Public Read of Consumer Selling Price ONLY, Admin Write)
     match /mk_calculator_items/{itemId} {
       allow get: if isValidId(itemId);
       allow list: if true;
       allow create: if isValidId(itemId) && isAdmin() && isValidCalculatorItem(incoming());
       allow update: if isValidId(itemId) && isAdmin() && isValidCalculatorItem(incoming());
       allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 6b. Admin-Only Warehouse Inventory & Confidential Supplier Cost Prices
+    match /mk_inventory/{itemId} {
+      allow get: if isValidId(itemId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(itemId) && isAdmin() && isValidInventoryItem(incoming(), itemId);
+      allow update: if isValidId(itemId) && isAdmin() && isValidInventoryItem(incoming(), itemId);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // 6c. Admin-Only Warehouse Stock Movement Log
+    match /mk_inventory_movements/{movementId} {
+      allow get: if isValidId(movementId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(movementId) && isAdmin() && isValidInventoryMovement(incoming());
+      allow update: if isValidId(movementId) && isAdmin() && isValidInventoryMovement(incoming());
+      allow delete: if isValidId(movementId) && isAdmin();
+    }
+
+    // 6d. Admin-Only Treasury & Profit/Loss Ledger (Inbound, Outbound, Expenses, Salaries)
+    match /mk_finance_entries/{entryId} {
+      allow get: if isValidId(entryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(entryId) && isAdmin() && isValidFinanceEntry(incoming());
+      allow update: if isValidId(entryId) && isAdmin() && isValidFinanceEntry(incoming());
+      allow delete: if isValidId(entryId) && isAdmin();
     }
 
     // 7. Site Survey Requests (Public Create with status=='pending', Admin/Owner Read)

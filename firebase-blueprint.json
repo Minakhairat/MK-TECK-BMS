@@ -201,6 +201,7 @@
         "paidEGP": { "type": "number", "description": "Paid amount EGP" },
         "balanceDueEGP": { "type": "number", "description": "Remaining due EGP" },
         "paymentStatus": { "type": "string", "description": "Payment status", "enum": ["paid", "partial", "unpaid"] },
+        "stockDeducted": { "type": "boolean", "description": "Whether invoice line items were deducted from warehouse stock" },
         "notes": { "type": "string", "description": "Warranty & terms notes", "maxLength": 1000 },
         "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
         "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
@@ -234,6 +235,64 @@
         "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
       },
       "required": ["id", "quotationNumber", "issueDate", "clientName", "projectTitle", "totalEGP", "status"]
+    },
+    "MKInventoryItem": {
+      "title": "MKInventoryItem",
+      "description": "Admin-only supplier wholesale cost price and warehouse stock balance per catalog item (strictly hidden from public/consumers)",
+      "type": "object",
+      "properties": {
+        "itemId": { "type": "string", "description": "Matching CalculatorItem ID", "maxLength": 128 },
+        "itemNameAr": { "type": "string", "description": "Arabic item name", "maxLength": 150 },
+        "itemNameEn": { "type": "string", "description": "English item name", "maxLength": 150 },
+        "supplierId": { "type": "string", "description": "Linked supplier ID", "maxLength": 128 },
+        "supplierName": { "type": "string", "description": "Linked supplier name", "maxLength": 150 },
+        "supplierPriceEGP": { "type": "number", "description": "Confidential supplier cost price in EGP (Admin only)" },
+        "stockQty": { "type": "number", "description": "Current warehouse stock balance" },
+        "minStockAlert": { "type": "number", "description": "Low-stock alert threshold" },
+        "updatedAt": { "type": "string", "description": "Last update timestamp", "maxLength": 64 }
+      },
+      "required": ["itemId", "supplierPriceEGP", "stockQty"]
+    },
+    "InventoryMovement": {
+      "title": "InventoryMovement",
+      "description": "Admin-only audit trail for manual stock additions, manual withdrawals, and automatic invoice deductions",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Movement ID", "maxLength": 128 },
+        "itemId": { "type": "string", "description": "Catalog/Inventory item ID", "maxLength": 128 },
+        "itemName": { "type": "string", "description": "Item name snapshot", "maxLength": 160 },
+        "type": { "type": "string", "description": "Movement type", "enum": ["in", "out", "invoice_deduct", "invoice_restore"] },
+        "quantity": { "type": "number", "description": "Quantity moved" },
+        "previousQty": { "type": "number", "description": "Stock before movement" },
+        "newQty": { "type": "number", "description": "Stock after movement" },
+        "unitCostEGP": { "type": "number", "description": "Supplier unit cost at time of movement" },
+        "invoiceId": { "type": "string", "description": "Linked invoice ID if auto-deducted/restored", "maxLength": 128 },
+        "invoiceNumber": { "type": "string", "description": "Linked invoice number", "maxLength": 64 },
+        "notes": { "type": "string", "description": "Movement notes", "maxLength": 500 },
+        "createdBy": { "type": "string", "description": "Admin email/UID", "maxLength": 254 },
+        "createdAt": { "type": "string", "description": "ISO timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "itemId", "type", "quantity", "previousQty", "newQty"]
+    },
+    "FinanceEntry": {
+      "title": "FinanceEntry",
+      "description": "Admin-only treasury inbound/outbound accounting entry (expenses, salaries, supplier purchases, additional revenue)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Entry ID", "maxLength": 128 },
+        "entryDate": { "type": "string", "description": "Accounting date YYYY-MM-DD", "maxLength": 32 },
+        "type": { "type": "string", "description": "Cash direction", "enum": ["income", "expense"] },
+        "category": { "type": "string", "description": "Accounting category", "enum": ["project_income", "maintenance_income", "other_income", "supplier_purchase", "salary", "operational_expense", "transport", "other_expense"] },
+        "title": { "type": "string", "description": "Description / statement", "maxLength": 200 },
+        "amountEGP": { "type": "number", "description": "Amount in EGP" },
+        "paymentMethod": { "type": "string", "description": "Payment channel", "enum": ["cash", "bank_transfer", "instapay", "vodafone_cash", "check"] },
+        "relatedId": { "type": "string", "description": "Optional related invoice/supplier/movement ID", "maxLength": 128 },
+        "notes": { "type": "string", "description": "Optional accounting notes", "maxLength": 1000 },
+        "createdBy": { "type": "string", "description": "Admin email", "maxLength": 254 },
+        "createdAt": { "type": "string", "description": "Creation timestamp", "maxLength": 64 },
+        "updatedAt": { "type": "string", "description": "Update timestamp", "maxLength": 64 }
+      },
+      "required": ["id", "entryDate", "type", "category", "title", "amountEGP"]
     },
     "PortfolioItem": {
       "title": "PortfolioItem",
@@ -301,7 +360,19 @@
     },
     "/mk_calculator_items/{itemId}": {
       "schema": "CalculatorItem",
-      "description": "Dynamic BOQ line items powering the interactive price calculator and linked to suppliers"
+      "description": "Dynamic BOQ line items (consumer selling price only) powering the interactive price calculator"
+    },
+    "/mk_inventory/{itemId}": {
+      "schema": "MKInventoryItem",
+      "description": "Admin-only supplier wholesale cost price and warehouse stock balance per catalog item"
+    },
+    "/mk_inventory_movements/{movementId}": {
+      "schema": "InventoryMovement",
+      "description": "Admin-only warehouse stock movement log (manual in/out and invoice auto-deductions)"
+    },
+    "/mk_finance_entries/{entryId}": {
+      "schema": "FinanceEntry",
+      "description": "Admin-only treasury inbound/outbound accounting entries (expenses, salaries, purchases, profits)"
     },
     "/mk_survey_requests/{requestId}": {
       "schema": "SurveyRequest",

@@ -193,27 +193,30 @@ export const AdminQuotationsTab: React.FC<AdminQuotationsTabProps> = ({
   };
 
   const handleConvertToInvoice = async (q: MKQuotation) => {
-    await saveInvoice({
-      id: `inv_${Date.now()}`,
-      invoiceNumber: `MK-${new Date().getFullYear()}-${String(invoicesCount + 1).padStart(3, '0')}`,
-      issueDate: new Date().toISOString().slice(0, 10),
-      customerId: q.customerId,
-      clientName: q.clientName,
-      clientPhone: q.clientPhone,
-      clientEmail: q.clientEmail,
-      projectTitle: q.projectTitle,
-      items: q.items,
-      subtotalEGP: q.subtotalEGP,
-      hardwareTotalEGP: 0,
-      installationTotalEGP: q.installationFeeEGP || 0,
-      softwareTotalEGP: q.softwareFeeEGP || 0,
-      discountEGP: q.discountEGP || 0,
-      totalEGP: q.totalEGP,
-      paidEGP: 0,
-      balanceDueEGP: q.totalEGP,
-      paymentStatus: 'unpaid',
-      notes: q.notes,
-    });
+    await saveInvoice(
+      {
+        id: `inv_${Date.now()}`,
+        invoiceNumber: `MK-${new Date().getFullYear()}-${String(invoicesCount + 1).padStart(3, '0')}`,
+        issueDate: new Date().toISOString().slice(0, 10),
+        customerId: q.customerId,
+        clientName: q.clientName,
+        clientPhone: q.clientPhone,
+        clientEmail: q.clientEmail,
+        projectTitle: q.projectTitle,
+        items: q.items,
+        subtotalEGP: q.subtotalEGP,
+        hardwareTotalEGP: 0,
+        installationTotalEGP: q.installationFeeEGP || 0,
+        softwareTotalEGP: q.softwareFeeEGP || 0,
+        discountEGP: q.discountEGP || 0,
+        totalEGP: q.totalEGP,
+        paidEGP: 0,
+        balanceDueEGP: q.totalEGP,
+        paymentStatus: 'unpaid',
+        notes: q.notes,
+      },
+      calculatorItems
+    );
     await saveQuotation({ ...q, status: 'converted' });
     onConvertedToInvoice();
   };

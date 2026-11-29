@@ -26,7 +26,10 @@ import {
   CalculatorItem,
   ClientProject,
   DocumentLineItem,
+  FinanceEntry,
+  InventoryMovement,
   MKCustomer,
+  MKInventoryItem,
   MKInvoice,
   MKQuotation,
   MKReview,
@@ -460,6 +463,203 @@ export async function deleteCalculatorItem(id: string): Promise<void> {
   }
 }
 
+// --- Admin-Only Warehouse Inventory & Confidential Supplier Prices ---
+export function subscribeInventory(
+  onData: (items: MKInventoryItem[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const path = 'mk_inventory';
+  return onSnapshot(
+    collection(db, path),
+    (snapshot) => {
+      onData(snapshot.docs.map((d) => d.data() as MKInventoryItem));
+    },
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function saveInventoryItem(item: MKInventoryItem): Promise<void> {
+  const itemId = sanitizeId(item.itemId);
+  const path = `mk_inventory/${itemId}`;
+  try {
+    await setDoc(
+      doc(db, 'mk_inventory', itemId),
+      cleanForFirestore({
+        itemId,
+        itemNameAr: item.itemNameAr?.trim().slice(0, 150),
+        itemNameEn: item.itemNameEn?.trim().slice(0, 150),
+        supplierId: item.supplierId ? sanitizeId(item.supplierId) : undefined,
+        supplierName: item.supplierName?.trim().slice(0, 150),
+        supplierPriceEGP: Math.max(0, Number(item.supplierPriceEGP) || 0),
+        stockQty: Math.max(0, Number(item.stockQty) || 0),
+        minStockAlert:
+          item.minStockAlert !== undefined ? Math.max(0, Number(item.minStockAlert) || 0) : 2,
+        updatedAt: new Date().toISOString(),
+      })
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export function subscribeInventoryMovements(
+  onData: (movements: InventoryMovement[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const path = 'mk_inventory_movements';
+  const q = query(collection(db, path), orderBy('createdAt', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      onData(snapshot.docs.map((d) => d.data() as InventoryMovement));
+    },
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function recordInventoryAdjustment(params: {
+  item: CalculatorItem;
+  currentInventory?: MKInventoryItem;
+  type: 'in' | 'out';
+  quantity: number;
+  unitCostEGP?: number;
+  minStockAlert?: number;
+  notes?: string;
+  recordAsExpense?: boolean;
+}): Promise<void> {
+  const itemId = sanitizeId(params.item.id);
+  const qty = Math.max(0, Number(params.quantity) || 0);
+  if (qty <= 0) return;
+
+  const prevQty = Math.max(0, Number(params.currentInventory?.stockQty ?? 0));
+  const nextQty = params.type === 'in' ? prevQty + qty : Math.max(0, prevQty - qty);
+  const cost =
+    params.unitCostEGP !== undefined
+      ? Math.max(0, Number(params.unitCostEGP) || 0)
+      : Math.max(0, Number(params.currentInventory?.supplierPriceEGP ?? 0));
+  const now = new Date().toISOString();
+  const actor = (auth.currentUser?.email || PRIMARY_ADMIN_EMAIL).slice(0, 254);
+
+  await saveInventoryItem({
+    itemId,
+    itemNameAr: params.item.nameAr,
+    itemNameEn: params.item.nameEn,
+    supplierId: params.currentInventory?.supplierId || params.item.supplierId,
+    supplierName: params.currentInventory?.supplierName || params.item.supplierName,
+    supplierPriceEGP: cost,
+    stockQty: nextQty,
+    minStockAlert: params.minStockAlert ?? params.currentInventory?.minStockAlert ?? 2,
+    updatedAt: now,
+  });
+
+  const movId = `mov_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const movPath = `mk_inventory_movements/${movId}`;
+  try {
+    await setDoc(
+      doc(db, 'mk_inventory_movements', movId),
+      cleanForFirestore({
+        id: movId,
+        itemId,
+        itemName: params.item.nameAr.slice(0, 160),
+        type: params.type,
+        quantity: qty,
+        previousQty: prevQty,
+        newQty: nextQty,
+        unitCostEGP: cost,
+        notes: params.notes?.trim().slice(0, 500),
+        createdBy: actor,
+        createdAt: now,
+      })
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, movPath);
+  }
+
+  if (params.type === 'in' && params.recordAsExpense && cost > 0) {
+    const totalCost = Math.round(qty * cost);
+    await saveFinanceEntry({
+      id: `fin_po_${Date.now()}`,
+      entryDate: now.slice(0, 10),
+      type: 'expense',
+      category: 'supplier_purchase',
+      title: `توريد مخزون: ${params.item.nameAr} (${qty} × ${cost.toLocaleString()} ج.م)`.slice(0, 200),
+      amountEGP: totalCost,
+      paymentMethod: 'cash',
+      relatedId: movId,
+      notes: params.notes?.trim().slice(0, 1000),
+    });
+  }
+}
+
+// --- Admin-Only Finance & Profit/Loss Ledger ---
+export function subscribeFinanceEntries(
+  onData: (entries: FinanceEntry[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const path = 'mk_finance_entries';
+  const q = query(collection(db, path), orderBy('entryDate', 'desc'));
+  return onSnapshot(
+    q,
+    (snapshot) => {
+      const list = snapshot.docs.map((d) => d.data() as FinanceEntry);
+      list.sort((a, b) =>
+        (b.entryDate || '').localeCompare(a.entryDate || '') ||
+        (b.createdAt || '').localeCompare(a.createdAt || '')
+      );
+      onData(list);
+    },
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.LIST, path);
+    }
+  );
+}
+
+export async function saveFinanceEntry(entry: FinanceEntry): Promise<void> {
+  const id = sanitizeId(entry.id || `fin_${Date.now()}`);
+  const path = `mk_finance_entries/${id}`;
+  const now = new Date().toISOString();
+  const actor = (auth.currentUser?.email || PRIMARY_ADMIN_EMAIL).slice(0, 254);
+
+  try {
+    await setDoc(
+      doc(db, 'mk_finance_entries', id),
+      cleanForFirestore({
+        id,
+        entryDate: (entry.entryDate || now.slice(0, 10)).slice(0, 32),
+        type: entry.type,
+        category: entry.category,
+        title: entry.title.trim().slice(0, 200),
+        amountEGP: Math.max(0, Number(entry.amountEGP) || 0),
+        paymentMethod: entry.paymentMethod || 'cash',
+        relatedId: entry.relatedId ? sanitizeId(entry.relatedId) : undefined,
+        notes: entry.notes?.trim().slice(0, 1000),
+        createdBy: entry.createdBy || actor,
+        createdAt: entry.createdAt || now,
+        updatedAt: now,
+      })
+    );
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+}
+
+export async function deleteFinanceEntry(id: string): Promise<void> {
+  const safeId = sanitizeId(id);
+  const path = `mk_finance_entries/${safeId}`;
+  try {
+    await deleteDoc(doc(db, 'mk_finance_entries', safeId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
 // --- Site Survey Requests ---
 export async function submitSurveyRequest(
   payload: Omit<SurveyRequest, 'id' | 'status' | 'createdAt' | 'updatedAt'>
@@ -714,7 +914,117 @@ export function subscribeInvoices(
   );
 }
 
-export async function saveInvoice(invoice: MKInvoice): Promise<void> {
+const resolveLineItemId = (
+  line: DocumentLineItem,
+  catalogItems: CalculatorItem[]
+): string | null => {
+  if (line.itemId) return sanitizeId(line.itemId);
+  const desc = line.description.trim().toLowerCase();
+  const matched = catalogItems.find(
+    (c) => c.nameAr.trim().toLowerCase() === desc || c.nameEn.trim().toLowerCase() === desc
+  );
+  return matched ? sanitizeId(matched.id) : null;
+};
+
+const aggregateQtyByItem = (
+  items: DocumentLineItem[] | undefined,
+  catalogItems: CalculatorItem[]
+): Map<string, { qty: number; label: string }> => {
+  const map = new Map<string, { qty: number; label: string }>();
+  (items || []).forEach((line) => {
+    const id = resolveLineItemId(line, catalogItems);
+    const qty = Math.max(0, Number(line.quantity) || 0);
+    if (!id || qty <= 0) return;
+    const prev = map.get(id);
+    map.set(id, {
+      qty: (prev?.qty || 0) + qty,
+      label: prev?.label || line.description,
+    });
+  });
+  return map;
+};
+
+async function applyInvoiceStockDelta(params: {
+  invoiceId: string;
+  invoiceNumber: string;
+  oldItems?: DocumentLineItem[];
+  oldDeducted: boolean;
+  newItems?: DocumentLineItem[];
+  newShouldDeduct: boolean;
+  catalogItems: CalculatorItem[];
+}): Promise<void> {
+  const oldMap = params.oldDeducted
+    ? aggregateQtyByItem(params.oldItems, params.catalogItems)
+    : new Map<string, { qty: number; label: string }>();
+  const newMap = params.newShouldDeduct
+    ? aggregateQtyByItem(params.newItems, params.catalogItems)
+    : new Map<string, { qty: number; label: string }>();
+
+  const allIds = new Set<string>([...oldMap.keys(), ...newMap.keys()]);
+  if (allIds.size === 0) return;
+
+  const now = new Date().toISOString();
+  const actor = (auth.currentUser?.email || PRIMARY_ADMIN_EMAIL).slice(0, 254);
+
+  for (const itemId of allIds) {
+    const prevDeducted = oldMap.get(itemId)?.qty || 0;
+    const nextDeducted = newMap.get(itemId)?.qty || 0;
+    const stockDelta = prevDeducted - nextDeducted; // negative = deduct, positive = restore
+    if (stockDelta === 0) continue;
+
+    const invSnap = await getDoc(doc(db, 'mk_inventory', itemId));
+    const existingInv = invSnap.exists() ? (invSnap.data() as MKInventoryItem) : null;
+    const catalogMatch = params.catalogItems.find((c) => sanitizeId(c.id) === itemId);
+    const prevQty = Math.max(0, Number(existingInv?.stockQty ?? 0));
+    const nextQty = Math.max(0, prevQty + stockDelta);
+    const itemName =
+      existingInv?.itemNameAr ||
+      catalogMatch?.nameAr ||
+      newMap.get(itemId)?.label ||
+      oldMap.get(itemId)?.label ||
+      itemId;
+
+    await saveInventoryItem({
+      itemId,
+      itemNameAr: existingInv?.itemNameAr || catalogMatch?.nameAr || itemName,
+      itemNameEn: existingInv?.itemNameEn || catalogMatch?.nameEn || itemName,
+      supplierId: existingInv?.supplierId || catalogMatch?.supplierId,
+      supplierName: existingInv?.supplierName || catalogMatch?.supplierName,
+      supplierPriceEGP: Math.max(0, Number(existingInv?.supplierPriceEGP ?? 0)),
+      stockQty: nextQty,
+      minStockAlert: existingInv?.minStockAlert ?? 2,
+      updatedAt: now,
+    });
+
+    const movId = `mov_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+    await setDoc(
+      doc(db, 'mk_inventory_movements', movId),
+      cleanForFirestore({
+        id: movId,
+        itemId,
+        itemName: itemName.slice(0, 160),
+        type: stockDelta < 0 ? ('invoice_deduct' as const) : ('invoice_restore' as const),
+        quantity: Math.abs(stockDelta),
+        previousQty: prevQty,
+        newQty: nextQty,
+        unitCostEGP: Math.max(0, Number(existingInv?.supplierPriceEGP ?? 0)),
+        invoiceId: params.invoiceId,
+        invoiceNumber: params.invoiceNumber.slice(0, 64),
+        notes:
+          stockDelta < 0
+            ? `سحب تلقائي للفاتورة ${params.invoiceNumber}`
+            : `استرجاع تلقائي من الفاتورة ${params.invoiceNumber}`,
+        createdBy: actor,
+        createdAt: now,
+      })
+    );
+  }
+}
+
+export async function saveInvoice(
+  invoice: MKInvoice,
+  catalogItems: CalculatorItem[] = []
+): Promise<void> {
   const id = sanitizeId(invoice.id || `inv_${Date.now()}`);
   const path = `mk_invoices/${id}`;
   const now = new Date().toISOString();
@@ -724,7 +1034,24 @@ export async function saveInvoice(invoice: MKInvoice): Promise<void> {
       ? cleanItems.reduce((sum, item) => sum + item.lineTotalEGP, 0)
       : invoice.subtotalEGP;
 
+  const shouldDeductStock =
+    invoice.paymentStatus === 'partial' || invoice.paymentStatus === 'paid';
+
   try {
+    const existingSnap = await getDoc(doc(db, 'mk_invoices', id));
+    const existingInv = existingSnap.exists() ? (existingSnap.data() as MKInvoice) : null;
+    const wasDeducted = Boolean(existingInv?.stockDeducted);
+
+    await applyInvoiceStockDelta({
+      invoiceId: id,
+      invoiceNumber: invoice.invoiceNumber.trim().slice(0, 64),
+      oldItems: existingInv?.items,
+      oldDeducted: wasDeducted,
+      newItems: cleanItems,
+      newShouldDeduct: shouldDeductStock,
+      catalogItems,
+    });
+
     await setDoc(
       doc(db, 'mk_invoices', id),
       cleanForFirestore({
@@ -738,8 +1065,9 @@ export async function saveInvoice(invoice: MKInvoice): Promise<void> {
         projectTitle: invoice.projectTitle.trim().slice(0, 250),
         items: cleanItems.length > 0 ? cleanItems : undefined,
         subtotalEGP: subtotal,
+        stockDeducted: shouldDeductStock,
         notes: invoice.notes?.trim().slice(0, 1000),
-        createdAt: invoice.createdAt || now,
+        createdAt: existingInv?.createdAt || invoice.createdAt || now,
         updatedAt: now,
       })
     );
@@ -748,10 +1076,28 @@ export async function saveInvoice(invoice: MKInvoice): Promise<void> {
   }
 }
 
-export async function deleteInvoice(id: string): Promise<void> {
+export async function deleteInvoice(
+  id: string,
+  catalogItems: CalculatorItem[] = []
+): Promise<void> {
   const safeId = sanitizeId(id);
   const path = `mk_invoices/${safeId}`;
   try {
+    const existingSnap = await getDoc(doc(db, 'mk_invoices', safeId));
+    if (existingSnap.exists()) {
+      const existingInv = existingSnap.data() as MKInvoice;
+      if (existingInv.stockDeducted) {
+        await applyInvoiceStockDelta({
+          invoiceId: safeId,
+          invoiceNumber: existingInv.invoiceNumber,
+          oldItems: existingInv.items,
+          oldDeducted: true,
+          newItems: [],
+          newShouldDeduct: false,
+          catalogItems,
+        });
+      }
+    }
     await deleteDoc(doc(db, 'mk_invoices', safeId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);

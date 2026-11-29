@@ -165,30 +165,34 @@ export const AdminInvoicesTab: React.FC<AdminInvoicesTabProps> = ({
     const { itemsSubtotal, hw, ins, sw, disc, total, paid, balance, status } = invoiceLiveTotals;
     const existingInv = editingInvId ? invoices.find((i) => i.id === editingInvId) : null;
 
-    await saveInvoice({
-      id: editingInvId || `inv_${Date.now()}`,
-      invoiceNumber:
-        invNumber.trim() ||
-        `MK-${new Date().getFullYear()}-${String(invoices.length + 1).padStart(3, '0')}`,
-      issueDate: invIssueDate || new Date().toISOString().slice(0, 10),
-      customerId: customerId || undefined,
-      clientName: invClientName,
-      clientPhone: invClientPhone || undefined,
-      clientEmail: invClientEmail || undefined,
-      projectTitle: invProjectTitle,
-      items: validItems,
-      subtotalEGP: itemsSubtotal,
-      hardwareTotalEGP: hw,
-      installationTotalEGP: ins,
-      softwareTotalEGP: sw,
-      discountEGP: disc,
-      totalEGP: total,
-      paidEGP: paid,
-      balanceDueEGP: balance,
-      paymentStatus: status,
-      notes: invNotes || undefined,
-      createdAt: existingInv?.createdAt,
-    });
+    await saveInvoice(
+      {
+        id: editingInvId || `inv_${Date.now()}`,
+        invoiceNumber:
+          invNumber.trim() ||
+          `MK-${new Date().getFullYear()}-${String(invoices.length + 1).padStart(3, '0')}`,
+        issueDate: invIssueDate || new Date().toISOString().slice(0, 10),
+        customerId: customerId || undefined,
+        clientName: invClientName,
+        clientPhone: invClientPhone || undefined,
+        clientEmail: invClientEmail || undefined,
+        projectTitle: invProjectTitle,
+        items: validItems,
+        subtotalEGP: itemsSubtotal,
+        hardwareTotalEGP: hw,
+        installationTotalEGP: ins,
+        softwareTotalEGP: sw,
+        discountEGP: disc,
+        totalEGP: total,
+        paidEGP: paid,
+        balanceDueEGP: balance,
+        paymentStatus: status,
+        stockDeducted: existingInv?.stockDeducted,
+        notes: invNotes || undefined,
+        createdAt: existingInv?.createdAt,
+      },
+      calculatorItems
+    );
     resetForm();
   };
 
@@ -531,6 +535,12 @@ export const AdminInvoicesTab: React.FC<AdminInvoicesTabProps> = ({
                     {isAr ? 'المدفوع:' : 'Paid:'} {(inv.paidEGP ?? 0).toLocaleString()} EGP
                   </span>{' '}
                   · <span className="font-bold text-[#00B4D8]">{inv.paymentStatus}</span>
+                  {inv.stockDeducted && (
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                      {' '}
+                      · {isAr ? 'تم سحب البنود من المخزون' : 'Stock Deducted'}
+                    </span>
+                  )}
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -560,7 +570,7 @@ export const AdminInvoicesTab: React.FC<AdminInvoicesTabProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteInvoice(inv.id)}
+                  onClick={() => deleteInvoice(inv.id, calculatorItems)}
                   title={isAr ? 'حذف' : 'Delete'}
                   className="p-1.5 text-red-600 hover:bg-red-50 rounded cursor-pointer"
                 >

@@ -5,6 +5,7 @@ import {
   CalculatorItem,
   CalculatorItemCategory,
   Language,
+  MKInventoryItem,
   MKSupplier,
   SolutionCategory,
   SolutionPackage,
@@ -14,6 +15,7 @@ import {
   deleteSolutionPackage,
   saveCalculatorItem,
   deleteCalculatorItem,
+  saveInventoryItem,
 } from '../../services/mkTeckService';
 
 interface AdminPricingBomTabProps {
@@ -21,6 +23,7 @@ interface AdminPricingBomTabProps {
   packages: SolutionPackage[];
   calculatorItems: CalculatorItem[];
   suppliers: MKSupplier[];
+  inventoryItems: MKInventoryItem[];
 }
 
 export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
@@ -28,6 +31,7 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
   packages,
   calculatorItems,
   suppliers,
+  inventoryItems,
 }) => {
   const isAr = lang === 'ar';
   const [subTab, setSubTab] = useState<'packages' | 'calculator'>('packages');
@@ -46,19 +50,27 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
   const [pkgBomItems, setPkgBomItems] = useState<BOMItemEntry[]>([]);
   const [selectedCatalogItemId, setSelectedCatalogItemId] = useState('');
 
-  // --- Calculator BOQ Item State (with Supplier link) ---
+  // --- Calculator BOQ Item State (with Admin-Only Supplier Price + Consumer Price) ---
   const [editingCalcId, setEditingCalcId] = useState<string | null>(null);
   const [calcCategory, setCalcCategory] = useState<CalculatorItemCategory>('cctv');
   const [calcInputType, setCalcInputType] = useState<'quantity' | 'toggle'>('quantity');
   const [calcNameAr, setCalcNameAr] = useState('');
   const [calcNameEn, setCalcNameEn] = useState('');
   const [calcUnitAr, setCalcUnitAr] = useState('');
+  const [calcSupplierPrice, setCalcSupplierPrice] = useState('0');
   const [calcUnitPrice, setCalcUnitPrice] = useState('0');
+  const [calcStockQty, setCalcStockQty] = useState('0');
   const [calcSupplierId, setCalcSupplierId] = useState('');
   const [calcIsPercent, setCalcIsPercent] = useState(false);
   const [calcMaxQty, setCalcMaxQty] = useState('64');
   const [calcDefaultQty, setCalcDefaultQty] = useState('0');
   const [calcSortOrder, setCalcSortOrder] = useState('1');
+
+  const inventoryMap = useMemo(() => {
+    const map = new Map<string, MKInventoryItem>();
+    inventoryItems.forEach((inv) => map.set(inv.itemId, inv));
+    return map;
+  }, [inventoryItems]);
 
   const bomTotals = useMemo(() => {
     const subtotal = pkgBomItems.reduce((sum, item) => sum + item.lineTotalEGP, 0);
@@ -191,7 +203,9 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
     setCalcNameAr('');
     setCalcNameEn('');
     setCalcUnitAr('');
+    setCalcSupplierPrice('0');
     setCalcUnitPrice('0');
+    setCalcStockQty('0');
     setCalcSupplierId('');
     setCalcIsPercent(false);
     setCalcMaxQty('64');
@@ -200,6 +214,7 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
   };
 
   const handleEditCalc = (item: CalculatorItem) => {
+    const inv = inventoryMap.get(item.id);
     setSubTab('calculator');
     setEditingCalcId(item.id);
     setCalcCategory(item.category);
@@ -207,8 +222,10 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
     setCalcNameAr(item.nameAr);
     setCalcNameEn(item.nameEn);
     setCalcUnitAr(item.unitLabelAr || '');
+    setCalcSupplierPrice(String(inv?.supplierPriceEGP ?? 0));
     setCalcUnitPrice(String(item.unitPriceEGP));
-    setCalcSupplierId(item.supplierId || '');
+    setCalcStockQty(String(inv?.stockQty ?? 0));
+    setCalcSupplierId(item.supplierId || inv?.supplierId || '');
     setCalcIsPercent(Boolean(item.isPercentOfSubtotal));
     setCalcMaxQty(String(item.maxQty ?? 64));
     setCalcDefaultQty(String(item.defaultQty ?? 0));
@@ -218,17 +235,22 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
   const handleSaveCalc = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!calcNameAr.trim()) return;
+    const itemId = editingCalcId || `calc_${Date.now()}`;
     const chosenSupplier = suppliers.find((s) => s.id === calcSupplierId);
+    const existingInv = inventoryMap.get(itemId);
+    const consumerPrice = Math.max(0, Number(calcUnitPrice) || 0);
+    const supplierPrice = Math.max(0, Number(calcSupplierPrice) || 0);
+    const stockQty = Math.max(0, Number(calcStockQty) || 0);
 
     await saveCalculatorItem({
-      id: editingCalcId || `calc_${Date.now()}`,
+      id: itemId,
       category: calcCategory,
       inputType: calcInputType,
       nameAr: calcNameAr,
       nameEn: calcNameEn.trim() || calcNameAr,
       unitLabelAr: calcUnitAr || undefined,
       unitLabelEn: calcUnitAr || undefined,
-      unitPriceEGP: Number(calcUnitPrice) || 0,
+      unitPriceEGP: consumerPrice,
       supplierId: chosenSupplier?.id || undefined,
       supplierName: chosenSupplier?.name || undefined,
       isPercentOfSubtotal: calcInputType === 'toggle' ? calcIsPercent : false,
@@ -239,6 +261,18 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
       sortOrder: Number(calcSortOrder) || 0,
       isActive: true,
     });
+
+    await saveInventoryItem({
+      itemId,
+      itemNameAr: calcNameAr,
+      itemNameEn: calcNameEn.trim() || calcNameAr,
+      supplierId: chosenSupplier?.id || existingInv?.supplierId,
+      supplierName: chosenSupplier?.name || existingInv?.supplierName,
+      supplierPriceEGP: supplierPrice,
+      stockQty,
+      minStockAlert: existingInv?.minStockAlert ?? 2,
+    });
+
     resetCalcForm();
   };
 
@@ -663,8 +697,26 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold mb-1">
-                  {isAr ? 'سعر القطعة / الوحدة (ج.م) *' : 'Unit Price (EGP) *'}
+                <label className="block text-[11px] font-bold mb-1 text-amber-700 dark:text-amber-300">
+                  {isAr
+                    ? 'سعر المورد / التكلفة (ج.م) — للإدارة فقط *'
+                    : 'Supplier Cost (EGP) — Admin Only *'}
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={0}
+                  value={calcSupplierPrice}
+                  onChange={(e) => setCalcSupplierPrice(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0B1D2E] border border-amber-400/70 dark:border-amber-500/60 font-tech"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold mb-1 text-[#00B4D8]">
+                  {isAr
+                    ? 'سعر البيع للمستهلك (ج.م) — ظاهر بالموقع *'
+                    : 'Consumer Selling Price (EGP) *'}
                 </label>
                 <input
                   type="number"
@@ -672,6 +724,19 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
                   min={0}
                   value={calcUnitPrice}
                   onChange={(e) => setCalcUnitPrice(e.target.value)}
+                  className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0B1D2E] border border-slate-300 dark:border-slate-600 font-tech"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold mb-1">
+                  {isAr ? 'رصيد المخزن الحالي' : 'Warehouse Stock Qty'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={calcStockQty}
+                  onChange={(e) => setCalcStockQty(e.target.value)}
                   className="w-full px-3 py-2 text-xs rounded-lg bg-white dark:bg-[#0B1D2E] border border-slate-300 dark:border-slate-600 font-tech"
                 />
               </div>
@@ -776,6 +841,37 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
                   </label>
                 </div>
               )}
+              {!calcIsPercent && (
+                <div className="sm:col-span-3 px-3.5 py-2 rounded-lg bg-[#102A43] text-white text-xs flex flex-wrap items-center justify-between gap-2 font-tech tabular-nums">
+                  <span>
+                    {isAr ? 'سعر المورد (سري للإدارة):' : 'Supplier Cost (Private):'}{' '}
+                    <strong className="text-amber-300">
+                      {(Number(calcSupplierPrice) || 0).toLocaleString()} EGP
+                    </strong>
+                  </span>
+                  <span>
+                    {isAr ? 'سعر المستهلك (الموقع والحسابات):' : 'Consumer Price (Public):'}{' '}
+                    <strong className="text-[#00B4D8]">
+                      {(Number(calcUnitPrice) || 0).toLocaleString()} EGP
+                    </strong>
+                  </span>
+                  <span>
+                    {isAr ? 'صافي ربح القطعة:' : 'Unit Margin:'}{' '}
+                    <strong
+                      className={
+                        (Number(calcUnitPrice) || 0) - (Number(calcSupplierPrice) || 0) >= 0
+                          ? 'text-emerald-300'
+                          : 'text-red-300'
+                      }
+                    >
+                      {(
+                        (Number(calcUnitPrice) || 0) - (Number(calcSupplierPrice) || 0)
+                      ).toLocaleString()}{' '}
+                      EGP
+                    </strong>
+                  </span>
+                </div>
+              )}
             </div>
 
             <button
@@ -801,23 +897,49 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
                 {isAr ? 'لا توجد بنود مسعرة بعد.' : 'No BOQ items saved yet.'}
               </div>
             ) : (
-              calculatorItems.map((item) => (
+              calculatorItems.map((item) => {
+                const inv = inventoryMap.get(item.id);
+                const supplierCost = inv?.supplierPriceEGP ?? 0;
+                const stockQty = inv?.stockQty ?? 0;
+                const margin = item.unitPriceEGP - supplierCost;
+                return (
                 <div
                   key={item.id}
                   className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-3"
                 >
-                  <div>
+                  <div className="space-y-0.5">
                     <div className="text-sm font-bold">{isAr ? item.nameAr : item.nameEn}</div>
-                    <div className="text-xs font-tech text-[#00B4D8]">
-                      {item.category} ·{' '}
-                      {item.isPercentOfSubtotal
-                        ? `${item.unitPriceEGP}%`
-                        : `${item.unitPriceEGP.toLocaleString()} EGP / ${
-                            isAr ? item.unitLabelAr || 'قطعة' : item.unitLabelEn || 'unit'
-                          }`}
+                    <div className="text-xs font-tech flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="text-[#00B4D8] font-bold">
+                        {item.isPercentOfSubtotal
+                          ? `${item.unitPriceEGP}%`
+                          : `${isAr ? 'سعر المستهلك:' : 'Selling:'} ${item.unitPriceEGP.toLocaleString()} EGP`}
+                      </span>
+                      {!item.isPercentOfSubtotal && (
+                        <>
+                          <span className="text-slate-400">·</span>
+                          <span className="text-amber-600 dark:text-amber-300 font-semibold">
+                            {isAr ? 'سعر المورد (سري):' : 'Cost:'} {supplierCost.toLocaleString()} EGP
+                          </span>
+                          <span className="text-slate-400">·</span>
+                          <span
+                            className={
+                              margin >= 0
+                                ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                : 'text-red-600 dark:text-red-400 font-semibold'
+                            }
+                          >
+                            {isAr ? 'الربح:' : 'Margin:'} {margin.toLocaleString()} EGP
+                          </span>
+                          <span className="text-slate-400">·</span>
+                          <span className="text-slate-700 dark:text-slate-200">
+                            {isAr ? 'بالمخزن:' : 'Stock:'} <strong>{stockQty}</strong>{' '}
+                            {isAr ? item.unitLabelAr || 'قطعة' : item.unitLabelEn || 'unit'}
+                          </span>
+                        </>
+                      )}
                       {item.supplierName && (
                         <span className="text-slate-600 dark:text-slate-300">
-                          {' '}
                           · {isAr ? 'المورد:' : 'Supplier:'} {item.supplierName}
                         </span>
                       )}
@@ -847,7 +969,8 @@ export const AdminPricingBomTab: React.FC<AdminPricingBomTabProps> = ({
                     </button>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

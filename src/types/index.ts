@@ -194,7 +194,65 @@ export interface MKInvoice {
   paidEGP?: number;
   balanceDueEGP?: number;
   paymentStatus: 'paid' | 'partial' | 'unpaid';
+  stockDeducted?: boolean;
   notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface MKInventoryItem {
+  itemId: string;
+  itemNameAr?: string;
+  itemNameEn?: string;
+  supplierId?: string;
+  supplierName?: string;
+  supplierPriceEGP: number; // Admin-only confidential cost price
+  stockQty: number;
+  minStockAlert?: number;
+  updatedAt?: string;
+}
+
+export type InventoryMovementType = 'in' | 'out' | 'invoice_deduct' | 'invoice_restore';
+
+export interface InventoryMovement {
+  id: string;
+  itemId: string;
+  itemName?: string;
+  type: InventoryMovementType;
+  quantity: number;
+  previousQty: number;
+  newQty: number;
+  unitCostEGP?: number;
+  invoiceId?: string;
+  invoiceNumber?: string;
+  notes?: string;
+  createdBy?: string;
+  createdAt?: string;
+}
+
+export type FinanceEntryType = 'income' | 'expense';
+export type FinanceCategory =
+  | 'project_income'
+  | 'maintenance_income'
+  | 'other_income'
+  | 'supplier_purchase'
+  | 'salary'
+  | 'operational_expense'
+  | 'transport'
+  | 'other_expense';
+export type PaymentMethod = 'cash' | 'bank_transfer' | 'instapay' | 'vodafone_cash' | 'check';
+
+export interface FinanceEntry {
+  id: string;
+  entryDate: string;
+  type: FinanceEntryType;
+  category: FinanceCategory;
+  title: string;
+  amountEGP: number;
+  paymentMethod?: PaymentMethod;
+  relatedId?: string;
+  notes?: string;
+  createdBy?: string;
   createdAt?: string;
   updatedAt?: string;
 }
