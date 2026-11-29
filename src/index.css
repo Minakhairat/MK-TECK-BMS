@@ -137,6 +137,9 @@ h1, h2 {
     position: static !important;
     width: 100% !important;
     max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
     margin: 0 !important;
     padding: 12px !important;
     border: none !important;
