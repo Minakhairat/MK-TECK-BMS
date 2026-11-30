@@ -1,5 +1,5 @@
 import React from 'react';
-import { Phone, MessageCircle } from 'lucide-react';
+import { Phone, MessageCircle, Instagram, Facebook } from 'lucide-react';
 import { Language } from '../types';
 import { MK_CONTACT, MK_IMAGES } from '../data/mkContent';
 import { scrollToSection } from '../utils/scroll';
@@ -47,6 +47,24 @@ export const MKFooter: React.FC<MKFooterProps> = ({ lang, onOpenAuth }) => {
             >
               <MessageCircle className="w-3.5 h-3.5 text-[#00B4D8]" />
               <span>{isAr ? 'واتساب' : 'WhatsApp'}</span>
+            </a>
+            <a
+              href={MK_CONTACT.instagramHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#00B4D8]"
+            >
+              <Instagram className="w-3.5 h-3.5 text-[#00B4D8]" />
+              <span className="font-tech" dir="ltr">@{MK_CONTACT.instagramHandle}</span>
+            </a>
+            <a
+              href={MK_CONTACT.facebookHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-slate-200 hover:text-[#00B4D8]"
+            >
+              <Facebook className="w-3.5 h-3.5 text-[#00B4D8]" />
+              <span>{isAr ? 'فيسبوك' : 'Facebook'}</span>
             </a>
           </div>
         </div>

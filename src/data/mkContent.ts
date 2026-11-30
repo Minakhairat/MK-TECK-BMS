@@ -18,6 +18,9 @@ export const MK_CONTACT = {
   telHref: 'tel:+201200224513',
   whatsappHref: 'https://wa.me/201200224513',
   email: 'MK@MK-TECK.com',
+  instagramHandle: 'mk.teck.bms',
+  instagramHref: 'https://www.instagram.com/mk.teck.bms/',
+  facebookHref: 'https://www.facebook.com/share/1G11i6YB9c/?mibextid=wwXIfr',
   hqAr: 'القاهرة الكبرى — نخدم جميع المحافظات',
   hqEn: 'Greater Cairo — Serving All Governorates',
 };

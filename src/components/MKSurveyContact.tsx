@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Phone, Mail, MapPin, CheckCircle2, Send, MessageCircle } from 'lucide-react';
+import { Phone, Mail, MapPin, CheckCircle2, Send, MessageCircle, Instagram, Facebook } from 'lucide-react';
 import { BuildingType, Language, SystemCategory } from '../types';
 import { MK_CONTACT } from '../data/mkContent';
 import { submitSurveyRequest } from '../services/mkTeckService';
@@ -165,6 +165,30 @@ export const MKSurveyContact: React.FC<MKSurveyContactProps> = ({
                     {MK_CONTACT.email}
                   </a>
                 </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2 border-t border-slate-200 dark:border-slate-800">
+                <a
+                  href={MK_CONTACT.instagramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#00B4D8] text-xs font-bold transition-colors min-h-[40px] whitespace-nowrap"
+                >
+                  <Instagram className="w-4 h-4 text-[#00B4D8] shrink-0" />
+                  <span>{isAr ? 'إنستجرام:' : 'Instagram:'}</span>
+                  <span className="font-tech text-[#00B4D8]" dir="ltr">
+                    @{MK_CONTACT.instagramHandle}
+                  </span>
+                </a>
+                <a
+                  href={MK_CONTACT.facebookHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 dark:border-slate-700 hover:border-[#00B4D8] text-xs font-bold transition-colors min-h-[40px] whitespace-nowrap"
+                >
+                  <Facebook className="w-4 h-4 text-[#00B4D8] shrink-0" />
+                  <span>{isAr ? 'صفحة فيسبوك' : 'Facebook Page'}</span>
+                </a>
               </div>
             </div>
           </div>
