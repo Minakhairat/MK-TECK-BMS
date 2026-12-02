@@ -14,6 +14,9 @@ export default defineConfig(() => {
         registerType: 'autoUpdate',
         includeAssets: [
           'favicon.ico',
+          'favicon-48x48.png',
+          'favicon-96x96.png',
+          'favicon-144x144.png',
           'icon.svg',
           'apple-touch-icon.png',
           'pwa-192x192.png',
@@ -61,7 +64,7 @@ export default defineConfig(() => {
           clientsClaim: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-          navigateFallbackDenylist: [/^\/__/, /^\/api/],
+          navigateFallbackDenylist: [/^\/__/, /^\/api/, /^\/robots\.txt$/, /^\/sitemap\.xml$/],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
