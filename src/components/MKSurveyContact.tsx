@@ -83,8 +83,8 @@ export const MKSurveyContact: React.FC<MKSurveyContactProps> = ({
       console.error(err);
       setErrorMsg(
         isAr
-          ? 'تعذر إرسال الطلب حالياً. يرجى المحاولة مجدداً أو الاتصال على 01200224513.'
-          : 'Failed to submit survey request. Please call 01200224513.'
+          ? `تعذر إرسال الطلب حالياً. يرجى المحاولة مجدداً أو الاتصال على ${MK_CONTACT.phoneDisplay}.`
+          : `Failed to submit survey request. Please call ${MK_CONTACT.phoneDisplay}.`
       );
     } finally {
       setSubmitting(false);

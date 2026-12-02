@@ -14,9 +14,9 @@ export const MK_IMAGES = {
 
 export const MK_CONTACT = {
   brandName: 'MK-Teck',
-  phoneDisplay: '01200224513',
-  telHref: 'tel:+201200224513',
-  whatsappHref: 'https://wa.me/201200224513',
+  phoneDisplay: '01286763234',
+  telHref: 'tel:+201286763234',
+  whatsappHref: 'https://wa.me/201286763234',
   email: 'MK@MK-TECK.com',
   instagramHandle: 'mk.teck.bms',
   instagramHref: 'https://www.instagram.com/mk.teck.bms/',
