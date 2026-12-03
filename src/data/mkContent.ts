@@ -20,7 +20,7 @@ export const MK_CONTACT = {
   email: 'MK@MK-TECK.com',
   instagramHandle: 'mk.teck.bms',
   instagramHref: 'https://www.instagram.com/mk.teck.bms/',
-  facebookHref: 'https://www.facebook.com/share/1G11i6YB9c/?mibextid=wwXIfr',
+  facebookHref: 'https://www.facebook.com/MK.Teck.BMS',
   hqAr: 'القاهرة الكبرى — نخدم جميع المحافظات',
   hqEn: 'Greater Cairo — Serving All Governorates',
 };
